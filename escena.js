@@ -1,5 +1,5 @@
 // Piezas 3D: planetas, anillos, atmósferas, estrellas y la nave de Pandita. Los colores de los mapas se usan tal cual (sRGB).
-import * as T from './three.module.min.js?v=2';
+import * as T from './three.module.min.js?v=3';
 export {T};
 
 const ANILLO = `vec4 anillo(float r){ // color y opacidad a r radios: anillos C y B, División de Cassini y anillo A
@@ -24,7 +24,7 @@ const AIRE = `varying vec3 vN,vW;uniform vec3 sol,color;uniform float fuerza,luz
 void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float i=pow(clamp(-dot(n,v)/.42,0.,1.),3.);gl_FragColor=vec4(color,i*fuerza*mix(smoothstep(-.35,.45,dot(n,sol)),1.,luz));}`;
 // achatamiento, contraste del mapa, brillo, color y fuerza del aire
 const ASPECTO = {Mercury: [0, 1, 1.35], Venus: [0, .28, 1.12, '#ffe9b8', .55], Earth: [.003, 1, 1.3, '#6db3ff', .95], Moon: [0, 1.12, 1.25], Mars: [.006, .82, 1.18, '#ffb48a', .3],
-  Jupiter: [.065, 1.05, 1.12], Saturn: [.098, 1, 1.1], Uranus: [.023, .6, 1.02, '#bdf3f5', .4], Neptune: [.017, .9, 1.04, '#a5d4f7', .45]};
+  Jupiter: [.065, 1.05, 1.12], Saturn: [.098, 1, 1.1], Uranus: [.023, .6, 1.02, '#bdf3f5', .4], Ceres: [0, 1, 1.12], Pluto: [0, 1, 1.12, '#8fb8ff', .3], Neptune: [.017, .9, 1.04, '#a5d4f7', .45]};
 const NADA = new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); NADA.needsUpdate = true;
 
 export function textura(img) { const t = new T.Texture(img); t.anisotropy = 8; t.wrapS = T.RepeatWrapping; t.needsUpdate = true;
@@ -63,56 +63,82 @@ export function estrellas(lista, eje, R) {
   const o = new T.Points(g, m); o.frustumCulled = false; o.renderOrder = -1; return o;
 }
 
-// Dibujo animado en 3D: tres tonos planos y contorno de tinta.
-export const PUNTOS = ['#ff3d9a', '#ffd92e', '#35b8ff', '#54d66a', '#ff8a2b', '#7a6bff'];
-const tonos = new T.DataTexture(new Uint8Array([120, 195, 255]), 3, 1, T.RedFormat); tonos.minFilter = tonos.magFilter = T.NearestFilter; tonos.needsUpdate = true;
-const toon = (color, brillo = 0) => new T.MeshToonMaterial({color, gradientMap: tonos, emissive: color, emissiveIntensity: brillo, side: T.DoubleSide});
-const tinta = (grosor, color = '#0a0a12') => { const m = new T.MeshBasicMaterial({color, side: T.BackSide}); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${grosor.toFixed(4)};`); }; m.customProgramCacheKey = () => 't' + grosor; return m; };
-const GRUESA = tinta(.03), B = new T.SphereGeometry(1, 36, 24);
-const pieza = (en, geo, mat, [x, y, z] = [0, 0, 0], s = 1, borde = false) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); en.add(o); if (borde) { const b = new T.Mesh(geo, borde); o.add(b); } return o; };
+// Pandita y su platillo, modelados según la hoja de vistas de Joel. Miran hacia +z.
+export const PUNTOS = ['#ff3d9a', '#ffd21f', '#22a7ff', '#5fdb3c', '#ff8f14', '#8b52ff'];
+const B = new T.SphereGeometry(1, 40, 28), lienzoDe = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; };
+const pelo = lienzoDe(256, 256, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 9000; i++) { const a = i * 2.4; x.strokeStyle = i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; x.beginPath(); const u = (i * 97.3) % 256, v = (i * 57.7 + i * i * .013) % 256; x.moveTo(u, v); x.lineTo(u + Math.cos(a) * 1.5, v + 4); x.stroke(); } }); pelo.wrapS = pelo.wrapT = T.RepeatWrapping; pelo.repeat.set(5, 3);
+const liso = (color, roughness = .38, metalness = 0, luz = 0) => new T.MeshStandardMaterial({color, roughness, metalness, emissive: color, emissiveIntensity: luz});
+const peluche = (color, halo, luz = .1, rostro) => { const m = new T.MeshStandardMaterial({color, emissive: color, emissiveIntensity: luz, roughness: 1, bumpMap: pelo, bumpScale: .55}); m.onBeforeCompile = s => { s.uniforms.halo = {value: new T.Color(halo)}; s.fragmentShader = 'uniform vec3 halo;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += halo * pow(1. - max(dot(normal, normalize(vViewPosition)), 0.), 2.5);');
+  if (rostro) { s.uniforms.cara = {value: cara}; s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position;'); s.fragmentShader = 'uniform sampler2D cara; varying vec3 vL;\n' + s.fragmentShader.replace('#include <map_fragment>', 'vec3 cr = mix(vec3(1.), texture2D(cara, vL.xy * vec2(1. - .7 * vL.x * vL.x, 1.) / vec2(.973, .734) + .5).rgb, smoothstep(0., .13, vL.z)); diffuseColor.rgb *= cr; totalEmissiveRadiance *= cr;'); } }; m.customProgramCacheKey = () => 'peluche' + !!rostro; return m; };
+const pieza = (en, geo, mat, [x, y, z] = [0, 0, 0], s = 1) => { const o = new T.Mesh(geo, mat); o.position.set(x, y, z); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); en.add(o); return o; };
+const M_ = {}, mat = () => M_.crema ? M_ : (Object.assign(M_, {crema: liso('#fff3dc', .42, 0, .3), negro: liso('#201d2b', .3), lila: liso('#b9b4da', .45, 0, .32), gris: liso('#5b5966', .5, 0, .2), hueco: liso('#4d4b61', .7), oro: liso('#f2ab25', .28, .35), blanco: peluche('#fdeadf', '#4a3a34', .26, true), oscuro: peluche('#2b2524', '#3b3230'), tinta: liso('#17131a', .15), brillo: new T.MeshBasicMaterial({color: '#ffffff'}), azul: liso('#24276a', .85, 0, .12),
+  capa: new T.MeshStandardMaterial({roughness: .85, side: T.DoubleSide, map: Object.assign(lienzoDe(1536, 384, (x, w, h) => { x.fillStyle = '#23265f'; x.fillRect(0, 0, w, h); const e = (u, v, r) => { x.fillStyle = '#ffd34a'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .42 : r; x.lineTo(u + Math.cos(a) * q, v + Math.sin(a) * q * 1.15); } x.fill(); };
+    for (let i = 0; i < 130; i++) { x.fillStyle = i % 3 ? '#e8b63c' : '#fff0b8'; x.beginPath(); x.arc((i * 211.7) % w, 60 + (i * 83.1) % (h - 90), 1.6 + i % 3 * .9, 0, 7); x.fill(); }
+    for (const [ox, c] of [[120, [[0, 250], [90, 170], [170, 235], [270, 150], [350, 215]]], [1010, [[0, 210], [85, 130], [165, 225], [265, 190], [345, 270]]], [520, [[0, 190], [70, 260], [150, 215]]], [850, [[0, 230], [70, 170], [120, 250]]]]) { x.strokeStyle = '#f0b93a'; x.lineWidth = 4; x.beginPath(); c.forEach(([u, v]) => x.lineTo(ox + u, v)); x.stroke(); c.forEach(([u, v], i) => e(ox + u, v, i % 2 ? 13 : 20)); } e(w / 2, 210, 40); }), {colorSpace: T.SRGBColorSpace})})}), M_.capa.emissive.set('#ffffff'), M_.capa.emissiveMap = M_.capa.map, M_.capa.emissiveIntensity = .16, M_);
 
-// Pandita: cabeza grande, capa azul y broche dorado. Mide cerca de 1 de alto.
+// La capa: abierta por delante, con caída y ruedo ondulado. u de -1 a 1 (0 = espalda), v de 0 (cuello) a 1 (ruedo).
+const puntoCapa = (u, v) => { const a = Math.PI + u * (Math.PI - .12 - .62 * v), q = .3 + .41 * v ** .72 + .024 * v * Math.cos(a * 7); return new T.Vector3(Math.sin(a) * q * 1.06, .02 - .42 * v ** 1.35 + .03 * v * Math.cos(a * 5 + 1), Math.cos(a) * q * .95); };
+// El rostro, trazado sobre el dibujo de Joel: unidades de su hoja, con el centro de la cara en 0,0. Se proyecta de frente sobre la cabeza.
+const cara = lienzoDe(1024, 1024, (x, W) => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.setTransform(W / 640, 0, 0, W / 471, W / 2, W / 2); const el = (u, v, a, b, c, g = 0) => { x.fillStyle = c; x.beginPath(); x.ellipse(u, v, a, b, g, 0, 7); x.fill(); };
+  for (const l of [1, -1]) { const g = x.createRadialGradient(l * 215, 85, 5, l * 215, 85, 95); g.addColorStop(0, 'rgba(255,190,165,.4)'); g.addColorStop(1, 'rgba(255,190,165,0)'); x.fillStyle = g; x.fillRect(l * 215 - 95, -10, 190, 190); }
+  const mancha = [[62, -105], [82, -130], [120, -133], [158, -105], [196, -58], [222, -8], [226, 25], [210, 46], [180, 48], [142, 26], [104, -14], [74, -58]];
+  for (const l of [1, -1]) { const P = mancha.map(([u, v]) => [l * u, v]), n = P.length; x.beginPath(); P.forEach((p, i) => { const q = P[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!i) { const a = P[n - 1]; x.moveTo((a[0] + p[0]) / 2, (a[1] + p[1]) / 2); } x.quadraticCurveTo(...p, ...m); }); x.fillStyle = '#2f2928'; x.fill(); x.strokeStyle = '#2f2928'; x.lineWidth = 1.6;
+    for (let i = 0; i < 260; i++) { const k = i / 260 * n, a = P[Math.floor(k)], b = P[(Math.floor(k) + 1) % n], z = P[(Math.floor(k) + n - 1) % n], f = k % 1, w = [(1 - f) ** 2 / 2, .5 + f * (1 - f), f * f / 2], u = z[0] * w[0] + a[0] * w[1] + b[0] * w[2], v = z[1] * w[0] + a[1] * w[1] + b[1] * w[2], h = Math.hypot(u - l * 142, v + 42), t = 3 + i * 7 % 4; x.beginPath(); x.moveTo(u, v); x.lineTo(u + (u - l * 142) / h * t, v + (v + 42) / h * t + 1); x.stroke(); }
+    el(l * 107, -48, 38, 38, '#f7ebe3'); el(l * 100, -47, 32, 33, '#0d0a0c'); el(l * 100, -36, 20, 15, 'rgba(120,96,88,.35)'); el(l * 100 + 10, -59, 8.5, 9, '#fff'); el(l * 100 - 9, -33, 3.5, 3.5, 'rgba(255,255,255,.7)'); }
+  el(0, 22, 64, 34, 'rgba(255,255,255,.55)'); x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(-48, 55); x.quadraticCurveTo(-20, 60, 0, 47); x.quadraticCurveTo(20, 60, 48, 55); x.quadraticCurveTo(0, 86, -48, 55); x.fillStyle = '#d9655c'; x.fill();
+  x.strokeStyle = '#2a1a1a'; x.lineWidth = 4.5; x.beginPath(); x.moveTo(-78, 32); x.bezierCurveTo(-58, 62, -20, 66, 0, 46); x.bezierCurveTo(20, 66, 58, 62, 78, 31); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(0, 5); x.lineTo(0, 46); x.strokeStyle = 'rgba(70,45,45,.35)'; x.stroke(); }); cara.colorSpace = T.SRGBColorSpace; cara.anisotropy = 8;
+const craneo = (() => { const g = new T.SphereGeometry(1, 56, 40), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), b = Math.max(0, .35 - y) * .13 * (y > -.7 ? 1 : Math.max(0, (y + 1) / .3)); p.setXYZ(i, x * .415 * (1 + b), y * .335, z * .355 * (1 + b * .5) + (z > 0 ? .105 * Math.exp(-((x * .415 / .15) ** 2) - ((y * .335 + .025) / .095) ** 2) : 0)); } g.computeVertexNormals(); return g; })(); // más ancho en los cachetes
 export function pandita() {
-  const p = new T.Group(), blanco = toon('#fffdf5', .12), negro = toon('#1b1a24'), azul = toon('#2f55c8', .1), oro = toon('#ffc94d', .2), rosa = toon('#ff9db8', .2), pinta = new T.MeshBasicMaterial({color: '#0a0a12'}), luz = new T.MeshBasicMaterial({color: '#ffffff'});
-  const cuerpo = pieza(p, B, azul, [0, -.34, 0], [.3, .28, .26]); cuerpo.name = 'cuerpo'; pieza(p, B, oro, [0, -.2, .24], [.07, .07, .035]);
-  for (const l of [1, -1]) { const b = pieza(p, B, negro, [l * .3, -.3, .1], [.1, .17, .1]); b.rotation.z = l * .6; }
-  const c = p.cabeza = new T.Group(); c.position.y = .14; p.add(c); const f = pieza(c, B, blanco, [0, 0, 0], [.42, .37, .37], tinta(.045));
-  for (const l of [1, -1]) {
-    pieza(c, B, negro, [l * .31, .3, -.02], [.14, .14, .09], tinta(.2, '#fffdf5')); const o = pieza(c, B, negro, [l * .165, .02, .295], [.105, .13, .06]); o.rotation.set(0, l * .45, l * .5);
-    pieza(c, B, luz, [l * .155, .035, .345], [.055, .062, .03]); pieza(c, B, pinta, [l * .148, .035, .368], [.036, .043, .02]); pieza(c, B, luz, [l * .158, .055, .386], [.013, .013, .008]); pieza(c, B, rosa, [l * .27, -.11, .24], [.05, .032, .025]).rotation.y = l * .8;
-  }
-  pieza(c, B, blanco, [0, -.1, .3], [.12, .085, .09]); pieza(c, B, pinta, [0, -.055, .385], [.048, .033, .026]); const boca = pieza(c, new T.TorusGeometry(.045, .011, 8, 20, Math.PI), pinta, [0, -.105, .385]); boca.rotation.z = Math.PI; return p;
+  const p = new T.Group(), m = mat();
+  pieza(p, B, m.oscuro, [0, -.24, 0], [.36, .34, .32]);
+  for (const l of [1, -1]) { const b = pieza(p, B, m.oscuro, [l * .235, -.17, .3], [.115, .115, .24]); b.rotation.set(.12, -l * .5, 0); pieza(p, B, m.oscuro, [l * .115, -.2, .47], [.105, .095, .1]); }
+  const NU = 72, NV = 14, pos = [], uv = [], ix = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const q = puntoCapa(i / NU * 2 - 1, j / NV); pos.push(q.x, q.y, q.z); uv.push(i / NU, 1 - j / NV); if (i < NU && j < NV) { const a = j * (NU + 1) + i; ix.push(a, a + 1, a + NU + 1, a + 1, a + NU + 2, a + NU + 1); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); pieza(p, g, m.capa);
+  const orilla = []; for (let j = 1; j <= 10; j++) orilla.push(puntoCapa(-1, j / 10)); for (let i = 1; i < 60; i++) orilla.push(puntoCapa(i / 30 - 1, 1)); for (let j = 10; j >= 1; j--) orilla.push(puntoCapa(1, j / 10)); pieza(p, new T.TubeGeometry(new T.CatmullRomCurve3(orilla), 160, .014, 8), m.oro);
+  const cuello = pieza(p, new T.TorusGeometry(.285, .085, 18, 56), m.azul, [0, .055, .005], [1.12, .98, 1]); cuello.rotation.x = Math.PI / 2 + .2;
+  const br = pieza(p, new T.CylinderGeometry(.062, .062, .03, 28), m.oro, [0, -.045, .372]); br.rotation.x = Math.PI / 2 - .15; pieza(p, new T.TorusGeometry(.045, .008, 8, 28), m.oro, [0, -.043, .39]);
+  const c = p.cabeza = new T.Group(); c.position.y = .33; p.add(c); pieza(c, craneo, m.blanco);
+  for (const l of [1, -1]) pieza(c, B, m.oscuro, [l * .345, .235, -.05], [.158, .155, .11]).rotation.z = -l * .5; pieza(c, B, m.tinta, [0, .03, .432], [.062, .038, .04]); pieza(c, B, m.brillo, [-.012, .053, .462], [.018, .006, .006]); return p;
 }
 
-// El platillo de Pandita. Mira hacia +z y deja burbujas de colores en vez de fuego.
 export function nave() {
-  const n = new T.Group(), blanco = toon('#fffdf5', .1), negro = toon('#191820'), oro = toon('#ffc94d', .15), V = (r, y) => new T.Vector2(r, y), torno = (pts, mat, borde) => pieza(n, new T.LatheGeometry(new T.SplineCurve(pts).getPoints(20), 64), mat, undefined, 1, borde);
-  torno([V(0, -.44), V(.45, -.41), V(.82, -.27), V(1.06, -.09)], toon('#d9dbe8', .08)); torno([V(1.05, -.1), V(1.17, -.05), V(1.19, .03), V(1.1, .11)], negro); torno([V(1.12, .1), V(.98, .22), V(.8, .31), V(.64, .36)], blanco);
-  for (const [r, y, g, m] of [[1.08, -.1, .035, blanco], [1.12, .11, .035, blanco], [.67, .36, .06, negro]]) pieza(n, new T.TorusGeometry(r, g, 12, 64), m, [0, y, 0]).rotation.x = Math.PI / 2;
-  n.focos = Array.from({length: 12}, (_, i) => { const a = (i + .5) / 12 * Math.PI * 2; return pieza(n, B, toon(PUNTOS[i % 6], .75), [Math.sin(a) * 1.18, 0, Math.cos(a) * 1.18], .078); });
-  const huella = new T.Group(); huella.position.set(0, .275, .89); huella.rotation.x = -1.02; n.add(huella); pieza(huella, B, negro, [0, -.035, 0], [.1, .075, .02]); for (const [x, y] of [[-.115, .055], [-.042, .1], [.042, .1], [.115, .055]]) pieza(huella, B, negro, [x, y, 0], [.032, .042, .018]);
-  for (const a of [0, 2.1, 4.2]) { pieza(n, B, negro, [Math.sin(a) * .55, -.42, Math.cos(a) * .55], [.11, .1, .11]); pieza(n, B, oro, [Math.sin(a) * .55, -.5, Math.cos(a) * .55], [.08, .05, .08]); }
-  const p = n.pandita = pandita(); p.position.y = .66; p.scale.setScalar(1.12); n.add(p);
-  const vidrio = new T.Mesh(new T.SphereGeometry(.66, 48, 24, 0, Math.PI * 2, 0, Math.PI * .56), new T.ShaderMaterial({transparent: true, depthWrite: false, vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v;void main(){float f=1.-max(dot(normalize(n),normalize(v)),0.),b=smoothstep(.93,.95,dot(normalize(n),normalize(vec3(.45,.6,.62))));gl_FragColor=vec4(mix(vec3(.62,.86,1.),vec3(1.),b),.07+.6*smoothstep(.5,1.,f)+.55*b);}'}));
-  vidrio.position.y = .5; vidrio.scale.y = 1.14; vidrio.renderOrder = 3; n.add(vidrio);
-  const antena = n.antena = new T.Group(); antena.position.y = 1.24; n.add(antena); pieza(antena, new T.CylinderGeometry(.018, .026, .26, 10), negro, [0, .12, 0]); pieza(antena, B, toon(PUNTOS[0], .7), [0, .29, 0], .075); pieza(n, B, negro, [0, 1.25, 0], [.09, .04, .09]);
-  const M = 30, bur = new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), new T.MeshToonMaterial({gradientMap: tonos, emissive: '#ffffff', emissiveIntensity: .12}), M), col = new T.Color(), mm = new T.Matrix4(), q = new T.Quaternion(), pos = new T.Vector3(), tam = new T.Vector3(); for (let i = 0; i < M; i++) bur.setColorAt(i, col.set(PUNTOS[i % 6])); bur.frustumCulled = false; n.add(bur);
+  const n = new T.Group(), m = mat(), V = (r, y) => new T.Vector2(r, y), torno = (pts, mm) => pieza(n, new T.LatheGeometry(new T.SplineCurve(pts).getPoints(28), 80), mm);
+  torno([V(0, -.55), V(.5, -.545), V(.86, -.44), V(1.08, -.27), V(1.15, -.17)], m.lila); torno([V(1.15, -.18), V(1.19, -.08), V(1.19, .04), V(1.16, .13)], m.negro); torno([V(1.16, .12), V(1.13, .23), V(1.05, .35), V(.97, .41), V(.93, .42)], m.crema);
+  for (const s of [m.lila, m.negro, m.crema]) s.side = T.DoubleSide; pieza(n, new T.TorusGeometry(.93, .028, 14, 90), m.crema, [0, .42, 0]).rotation.x = Math.PI / 2;
+  const fondo = torno([V(.92, .41), V(.86, .3), V(.7, .2), V(0, .18)], m.hueco); m.hueco.side = T.DoubleSide;
+  const L = 18, cc = new T.Color(), cd = new T.Color('#ffffff'), mm = new T.Matrix4(), q = new T.Quaternion(), pos = new T.Vector3(), tam = new T.Vector3(), foco = new T.InstancedMesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial(), L), E = new T.Euler();
+  for (let i = 0; i < L; i++) { const a = (i + .5) / L * Math.PI * 2; foco.setMatrixAt(i, mm.compose(pos.set(Math.sin(a) * 1.185, -.02, Math.cos(a) * 1.185), q.setFromEuler(E.set(0, a, 0)), tam.set(.088, .088, .03))); foco.setColorAt(i, cc.set(PUNTOS[i % 6])); } foco.frustumCulled = false; n.add(foco);
+  const huella = new T.Group(); huella.position.set(0, .285, 1.098); huella.rotation.x = -.62; huella.scale.setScalar(1.2); n.add(huella); pieza(huella, B, m.negro, [0, -.045, 0], [.085, .062, .014]); for (const [x, y, g] of [[-.12, .03, .5], [-.045, .085, .15], [.045, .085, -.15], [.12, .03, -.5]]) pieza(huella, B, m.negro, [x, y, 0], [.028, .04, .012]).rotation.z = g;
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; pieza(n, B, m.gris, [Math.sin(a) * .7, -.52, Math.cos(a) * .7], [.12, .15, .12]); }
+  pieza(n, new T.CylinderGeometry(.16, .24, .16, 28), m.hueco, [0, .32, .56]); pieza(n, new T.CylinderGeometry(.03, .035, .22, 14), m.negro, [0, .43, .6]); pieza(n, B, m.oro, [0, .53, .64], .08);
+  const p = n.pandita = pandita(); p.position.y = .69; p.scale.setScalar(1.06); n.add(p);
+  const vidrio = new T.Mesh(new T.LatheGeometry(new T.SplineCurve([V(.9, .42), V(.915, .62), V(.87, .92), V(.74, 1.22), V(.5, 1.46), V(.25, 1.56), V(.001, 1.585)]).getPoints(40), 72), new T.ShaderMaterial({transparent: true, depthWrite: false, vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'varying vec3 n,v;void main(){vec3 N=normalize(n);float d=abs(dot(N,normalize(v))),f=1.-d,b=smoothstep(.9,.96,dot(N,normalize(vec3(.62,.42,.66))))*.26+smoothstep(.95,.975,dot(N,normalize(vec3(-.72,.3,.6))))*.14;gl_FragColor=vec4(mix(vec3(.80,.80,.98),vec3(1.),b),.04+.6*pow(f,3.2)+b);}'})); vidrio.renderOrder = 3; n.add(vidrio);
+  const antena = n.antena = new T.Group(); antena.position.set(0, 1.55, -.2); antena.rotation.x = -.28; n.add(antena); pieza(antena, B, m.crema, [0, 0, 0], [.13, .075, .13]); pieza(antena, new T.CylinderGeometry(.02, .036, .26, 14), m.negro, [0, .17, 0]); pieza(antena, B, liso(PUNTOS[0], .3), [0, .34, 0], .085).material.emissive.set('#c01a66'), antena.children.at(-1).material.emissiveIntensity = .5;
+  const M = 30, bur = new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), new T.MeshStandardMaterial({roughness: .35, emissive: '#ffffff', emissiveIntensity: .1}), M); for (let i = 0; i < M; i++) bur.setColorAt(i, cc.set(PUNTOS[i % 6])); bur.frustumCulled = false; n.add(bur); q.identity(); const q0 = new T.Quaternion();
   // t en segundos, k fuerza de 0 a 1, abajo: despega hacia arriba, fiesta de 0 a 1
   n.anima = (t, k, abajo = false, fiesta = 0) => {
-    antena.rotation.z = Math.sin(t * 3.1) * .12; n.focos.forEach((f, i) => { f.material.emissiveIntensity = .45 + .4 * Math.sin(t * 4 - i * .55); });
+    antena.rotation.z = Math.sin(t * 3.1) * .1; for (let i = 0; i < L; i++) foco.setColorAt(i, cc.set(PUNTOS[i % 6]).lerp(cd, .18 * Math.max(0, Math.sin(t * 4 - i * .55)) ** 3)); foco.instanceColor.needsUpdate = true;
     for (let i = 0; i < M; i++) { const a = i * i * 1.7 + i, f = (t * (.35 + k * .5) + i * .7549) % 1; let s;
       if (fiesta) { const h = 1 - 2 * (i + .5) / M, b = i * 2.399, w = Math.sqrt(1 - h * h), d = .8 + 2.4 * Math.sqrt(fiesta); pos.set(Math.cos(b) * w * d, h * d + .3 - fiesta * fiesta, Math.sin(b) * w * d); s = .15 * (1 - fiesta); }
-      else { const ancho = .12 + f * (abajo ? .5 : .42), l = 1.02 + f * (.5 + 2.3 * k), x = Math.cos(a) * ancho, y = Math.sin(a) * ancho; abajo ? pos.set(x * 1.5, -.42 - (l - 1.02), y * 1.5) : pos.set(x * 1.4, y * .7 - .02, -l); s = (.05 + .085 * k) * Math.sin(Math.PI * Math.min(1, f * 1.05 + .02)) * (.6 + (i * 7 % 5) * .16) * Math.min(1, k * 8); }
-      tam.setScalar(Math.max(1e-4, s)); bur.setMatrixAt(i, mm.compose(pos, q, tam)); }
+      else { const ancho = .12 + f * (abajo ? .5 : .42), l = 1.05 + f * (.5 + 2.3 * k), x = Math.cos(a) * ancho, y = Math.sin(a) * ancho; abajo ? pos.set(x * 1.5, -.5 - (l - 1.05), y * 1.5) : pos.set(x * 1.4, y * .7 - .02, -l); s = (.05 + .085 * k) * Math.sin(Math.PI * Math.min(1, f * 1.05 + .02)) * (.6 + (i * 7 % 5) * .16) * Math.min(1, k * 8); }
+      tam.setScalar(Math.max(1e-4, s)); bur.setMatrixAt(i, mm.compose(pos, q0, tam)); }
     bur.instanceMatrix.needsUpdate = true; };
   n.anima(0, .2); return n;
 }
 
 // Banderita de misión cumplida, con Pandita al lado. El suelo es y = 0.
 export function bandera(color) {
-  const g = new T.Group(), p = pandita(); p.position.set(-.3, .62, 0); g.add(p); for (const l of [1, -1]) pieza(p, B, toon('#1b1a24'), [l * .13, -.56, .05], [.12, .09, .15]);
-  pieza(g, new T.CylinderGeometry(.022, .022, 1.5, 10), toon('#fffdf5', .2), [.22, .75, .06]); pieza(g, B, toon('#ffc94d', .4), [.22, 1.52, .06], .06);
-  const f = new T.Shape(); f.moveTo(0, 0); f.lineTo(.62, -.2); f.lineTo(0, -.42); f.closePath(); g.tela = pieza(g, new T.ExtrudeGeometry(f, {depth: .03, bevelEnabled: false}), toon(color, .35), [.24, 1.46, .045], 1, tinta(.02)); return g;
+  const g = new T.Group(), m = mat(), p = pandita(); p.position.set(-.3, .64, 0); g.add(p); for (const l of [1, -1]) pieza(p, B, m.oscuro, [l * .15, -.56, .08], [.12, .09, .16]);
+  pieza(g, new T.CylinderGeometry(.022, .022, 1.5, 10), m.crema, [.3, .75, .1]); pieza(g, B, m.oro, [.3, 1.52, .1], .06);
+  const f = new T.Shape(); f.moveTo(0, 0); f.lineTo(.62, -.2); f.lineTo(0, -.42); f.closePath(); const t = liso(color, .6); t.emissive.set(color); t.emissiveIntensity = .25; pieza(g, new T.ExtrudeGeometry(f, {depth: .03, bevelEnabled: false}), t, [.32, 1.46, .085]); return g;
+}
+
+// Rocas para la visita a Ceres: muchas más juntas que en la realidad.
+export function rocas() {
+  const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, v = new T.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = .82 + .16 * Math.sin(v.x * 3.1 + 1) * Math.cos(v.y * 2.7) + .12 * Math.sin(v.z * 4.3 + v.x * 2) + .05 * Math.sin(v.y * 11 + v.z * 9); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * .8, v.z); } g.computeVertexNormals();
+  const N = 230, o = new T.InstancedMesh(g, new T.MeshStandardMaterial({roughness: 1}), N), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), c = new T.Color(); o.frustumCulled = false;
+  for (let i = 0; i < N; i++) { const h = (1 - 2 * (i + .5) / N) * .45, a = i * 2.399, d = 17 + (i * 7.31) % 26, w = Math.sqrt(1 - h * h), k = .06 + ((i * 13.7) % 1) ** 0 * .05 + ((i * .377) % 1) ** 4 * .75; v.set(Math.cos(a) * w * d, h * d, Math.sin(a) * w * d); s.set(k, k * (.7 + (i % 5) * .08), k); o.setMatrixAt(i, m.compose(v, q.setFromEuler(e.set(i, i * 1.7, i * .6)), s)); o.setColorAt(i, c.set(['#8f857a', '#6f6861', '#a39584', '#7d7068'][i % 4])); } return o;
 }
 export function luces(en) { const h = new T.HemisphereLight('#dfe8ff', '#4a3f63', 1.5), d = new T.DirectionalLight('#fff1d6', 2.6); d.position.set(2.5, 3.5, 4); en.add(h, d, d.target); return d; }
 

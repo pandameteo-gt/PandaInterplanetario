@@ -1,28 +1,29 @@
 <!DOCTYPE html>
 <html lang="es" class="portada"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cosmo Explorer</title>
-<meta name="description" content="Cosmo Explorer: viaja con Pandita por el sistema solar en 3D. Despega de Guatemala, visita diez mundos, cumple misiones y llena tu pasaporte espacial.">
+<meta name="description" content="Cosmo Explorer: viaja con Pandita por el sistema solar en 3D. Despega de Guatemala, visita doce mundos, cumple misiones y llena tu pasaporte espacial.">
 <meta name="theme-color" content="#0B132B">
 <link rel="icon" href="img/panda.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head><body>
 <main id="app">
  <section id="cielo" aria-label="Vista del espacio">
   <canvas id="lienzo" tabindex="0" role="application" aria-label="Vista en 3D. Arrastra o usa las flechas para girar, más y menos para acercar o alejar, y Entrar para tocar el centro."></canvas>
   <div id="rotulos"></div>
-  <div id="barra"><div><button id="mapaBtn" aria-pressed="false">Mapa</button><button id="pasBtn">Pasaporte <span id="cuantos">0/10</span></button></div>
+  <div id="barra"><div><button id="mapaBtn" aria-pressed="false">Mapa</button><button id="pasBtn">Pasaporte <span id="cuantos">0/12</span></button></div>
    <button id="plena" hidden><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="abrir" d="M1.5 6.5v-5h5M11.5 1.5h5v5M16.5 11.5v5h-5M6.5 16.5h-5v-5"/><path class="salir" d="M3 3l12 12M15 3L3 15"/></svg><span class="abrir">Maximizar</span><span class="salir">Minimizar</span></button></div>
   <div id="firma"><button id="volver" aria-label="Inicio: volver a la bienvenida"><img src="img/panda.webp" width="32" height="32" alt="">Inicio</button><button data-creditos>Créditos</button></div>
   <div id="zoom"><button id="zmas" aria-label="Acercar">+</button><button id="zmenos" aria-label="Alejar">−</button></div>
-  <div id="viaje" hidden><div role="status"><strong id="viajeT"></strong><span id="viajeD"></span></div><button id="saltar">Saltar</button></div>
+  <div id="auto" role="group" aria-label="Explorador automático" hidden><span id="autoN"></span><button id="autoPausa">Pausar</button><button id="autoSig">Siguiente</button><button id="autoSale">Salir</button></div>
+  <div id="viaje" hidden><div role="status"><strong id="viajeT"></strong><div id="viajeD"></div><div id="tramo" aria-hidden="true"><span id="tramoA"></span><i><b id="tramoI"></b></i><span id="tramoB"></span></div></div><button id="saltar">Saltar</button></div>
   <div id="aviso" role="status"></div>
  </section>
  <section id="abajo" aria-label="Guía y controles">
   <div id="panel" aria-live="polite"></div>
   <div class="fila" id="filaTodo"><button id="verTexto" aria-controls="panel" hidden>Texto</button>
    <div class="fila" id="filaMundo" hidden><button id="mision" class="go">Misión</button><button id="datosBtn">Datos</button><button id="pesoBtn" aria-label="Tu peso">Peso</button><button id="luz" aria-pressed="false" aria-label="Más luz: ilumina también el lado de noche">Luz</button><button id="ira">Ir al mapa</button></div>
-   <div class="fila" id="filaMapa" hidden><button id="corre" aria-pressed="false">Mover planetas</button><input type="date" id="fecha" min="1900-01-01" max="2100-12-31" aria-label="Fecha del mapa"><button id="hoy">Hoy</button><button id="escala" aria-pressed="false">Escala real</button></div></div>
+   <div class="fila" id="filaMapa" hidden><button id="autoBtn" class="go">Explorador automático</button><button id="escala" aria-pressed="false">Escala real</button><button id="corre" aria-pressed="false">Mover planetas</button><input type="date" id="fecha" min="1900-01-01" max="2100-12-31" aria-label="Fecha del mapa"><button id="hoy">Hoy</button></div></div>
   <nav id="tira" aria-label="Elige un mundo"></nav>
  </section>
  <div id="velo"></div>
@@ -32,7 +33,7 @@
   <p id="presenta">METEOPANDA PRESENTA</p>
   <h1>Cosmo Explorer</h1>
   <p id="lema">Pandita sale de Guatemala a conocer el sistema solar.</p>
-  <p id="invita">Visita diez mundos en 3D, cumple una misión en cada uno y llena tu pasaporte espacial.</p>
+  <p id="invita">Visita doce mundos en 3D, cumple una misión en cada uno y llena tu pasaporte espacial.</p>
   <div id="avance" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
   <p id="estado" role="status">Preparando la nave.</p>
   <div id="botones"><button id="despegar" class="go" disabled>Despegar</button><button id="reintentar" class="go" hidden>Reintentar</button></div>
@@ -46,11 +47,12 @@
  <h3>Qué es calculado y qué es dibujo</h3>
  <ul><li><strong>Calculado:</strong> la dirección de cada planeta y de la Luna en la fecha elegida, las distancias, la inclinación y el giro de cada mundo, qué lado ilumina el Sol y las estrellas del fondo.</li>
  <li><strong>Ajustado para que se vea:</strong> los tamaños y las distancias del mapa. «Escala real» muestra las proporciones verdaderas.</li>
- <li><strong>Imaginado:</strong> la nave de Pandita, sus viajes y el amanecer del despegue. También son aproximados las nubes de la Tierra, los anillos de Saturno y la posición de la Gran Mancha Roja.</li></ul>
+ <li><strong>Imaginado:</strong> la nave de Pandita (diseño de Joel Ixcamparij), sus viajes y el amanecer del despegue. También son aproximados las nubes de la Tierra, los anillos de Saturno y la posición de la Gran Mancha Roja.</li></ul>
  <h3>Mapas de los mundos</h3><p><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Atribución 4.0</a>. Tomamos las copias que distribuye <a href="https://github.com/qt/qt3d">Qt 3D</a>. Cambiamos su tamaño y compresión, y ajustamos brillo, contraste e iluminación. A Venus le dimos un tono cremoso, más parecido al que se ve en luz visible. A Neptuno lo hicimos más pálido, según el <a href="https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0">estudio de la Universidad de Oxford de 2024</a> sobre su color real.</p>
+ <h3>Planetas enanos y cinturones</h3><p>El mapa de Plutón viene de la sonda New Horizons (NASA, Universidad Johns Hopkins y SwRI) y el de Ceres, de la sonda Dawn (NASA, JPL, DLR). Son mosaicos de dominio público del <a href="https://astrogeology.usgs.gov/">Servicio Geológico de Estados Unidos</a>. Les dimos color a partir de su brillo y rellenamos las zonas sin fotografiar. Los puntos de los cinturones son de ejemplo, no asteroides verdaderos.</p>
  <h3>Datos de los mundos</h3><p>Salen de <a href="https://science.nasa.gov/solar-system/">NASA Science</a> y de las <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">fichas planetarias de la NASA</a>. Cada mundo muestra sus propias fuentes en «Datos». Se revisaron en diciembre de 2026.</p>
  <h3>Cálculos, estrellas y 3D</h3>
  <ul><li><a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> 2.1.19, de Don Cross (licencia MIT).</li><li>Estrellas: <a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a>, de Olaf Frohn (BSD de 3 cláusulas), con datos del catálogo Hipparcos de la Agencia Espacial Europea.</li><li><a href="https://threejs.org/">three.js</a> r160 (licencia MIT).</li><li>Tipografía <a href="https://fonts.google.com/specimen/Jost">Jost</a>, de Owen Earl, con licencia SIL Open Font.</li></ul>
  <p>Los avisos completos están en <a href="LICENSES.txt">LICENSES.txt</a>.</p></div></dialog>
-<script src="inicio.js?v=2"></script>
+<script src="inicio.js?v=3"></script>
 </body></html>

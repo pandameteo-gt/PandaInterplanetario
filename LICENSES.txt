@@ -1,7 +1,12 @@
-mapas/*.jpg: Solar System Scope (https://www.solarsystemscope.com/textures/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+mapas/*.jpg (except pluton.jpg and ceres.jpg): Solar System Scope (https://www.solarsystemscope.com/textures/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Files taken from the Qt 3D examples (https://github.com/qt/qt3d), whose original notice reads:
   www.solarsystemscope.com/textures distributed under the terms of https://creativecommons.org/licenses/by/4.0/
 Changes: resized and recompressed as JPEG; brightness, contrast and lighting adjusted when drawn; Venus recoloured to cream-white.
+
+----
+mapas/pluton.jpg: Pluto New Horizons Global Mosaic 300m (July 2017), NASA/JHUAPL/SwRI/LPI/USGS Astrogeology, public domain.
+mapas/ceres.jpg: Ceres Dawn FC Global Mosaic 20ppd (October 2015), NASA/JPL-Caltech/UCLA/MPS/DLR/IDA/USGS Astrogeology, public domain.
+Changes: resized, recentred, coloured from brightness, unimaged areas filled with a flat tone.
 
 ----
 three.module.min.js: three.js r160 (https://threejs.org/)

@@ -34,6 +34,11 @@ export const HECHOS = {
     ['Temperatura', 'Va de unos 20 °C a unos −153 °C. El aire es tan delgado que el calor se escapa con facilidad.'],
     ['Atardecer', 'Sus atardeceres son azules. El polvo del aire deja pasar mejor la luz azul alrededor del Sol, al revés que en la Tierra.'],
     ['¿Sabías que?', 'Su luna Fobos se acerca 1.8 metros cada cien años. En unos 50 millones de años chocará con Marte o se romperá y formará un anillo.']]},
+  Ceres: {dia: 'Unas 9 horas', t: 'Muy fría: recibe poca luz del Sol', fuentes: [['NASA', N + 'dwarf-planets/ceres/facts/'], ['NASA: manchas brillantes', 'https://www.jpl.nasa.gov/news/recent-hydrothermal-activity-may-explain-ceres-brightest-area']], temas: [
+    ['Color', 'Es gris y muy oscura, casi como asfalto nuevo. Los puntos blancos son sales, y reflejan cerca de la mitad de la luz que les llega. Aquí la aclaramos para que se noten sus cráteres.'],
+    ['El cinturón', 'Tiene entre 1.1 y 1.9 millones de asteroides de más de 1 km. Aun así, todos juntos pesan mucho menos que nuestra Luna. Las naves lo cruzan sin peligro.'],
+    ['Agua', 'Hasta una cuarta parte de Ceres, o algo más, podría ser agua, casi toda en forma de hielo bajo la superficie.'],
+    ['Historia', 'Giuseppe Piazzi la descubrió en 1801. Primero la llamaron planeta, después asteroide y, desde 2006, planeta enano.']]},
   Jupiter: {dia: '9.9 horas', t: '−110 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'jupiter/jupiter-facts/'], ['Lunas de Júpiter', 'https://en.wikipedia.org/wiki/Moons_of_Jupiter']], temas: [
     ['Color', 'Las franjas son nubes a distintas alturas. Las de arriba probablemente son de hielo de amoníaco. Nadie sabe con certeza por qué la Gran Mancha es roja; quizá la luz del Sol transforma sustancias en lo alto de la tormenta.'],
     ['Atmósfera', 'Es sobre todo hidrógeno y helio, como el Sol, con un poco de metano, amoníaco y agua.'],
@@ -55,5 +60,12 @@ export const HECHOS = {
     ['Color', 'Su metano absorbe la luz roja. En muchas fotos sale azul intenso porque las imágenes de la Voyager 2 se realzaron. Un estudio de 2024 mostró que en realidad se parece mucho a Urano, solo un poco más azul. Así lo ves aquí.'],
     ['Atmósfera', 'Es sobre todo hidrógeno y helio, con un poco de metano.'],
     ['Interior', 'El 80 % de su masa, o más, es un fluido caliente y denso de agua, metano y amoníaco, sobre un núcleo pequeño de roca.'],
-    ['¿Sabías que?', 'Lo hallaron primero con matemáticas. En 1846, Johann Galle lo vio a solo un grado de donde Urbain Le Verrier había calculado.']]}
+    ['¿Sabías que?', 'Lo hallaron primero con matemáticas. En 1846, Johann Galle lo vio a solo un grado de donde Urbain Le Verrier había calculado.']]},
+  Pluto: {dia: '6.4 días terrestres', t: '−232 °C', fuentes: [['NASA', N + 'dwarf-planets/pluto/facts/'], ['NASA: color de Plutón', 'https://www.nasa.gov/missions/pluto-the-other-red-planet/']], temas: [
+    ['Color', 'Es rojizo y café. La luz y la radiación transforman el metano en unas sustancias oscuras llamadas tolinas, que caen al suelo como hollín. Las zonas claras son hielo.'],
+    ['¿Planeta?', 'No. Para ser planeta hay que girar alrededor del Sol, ser casi redondo y haber despejado la órbita. A Plutón le falta lo último, por eso es planeta enano.'],
+    ['Corazón', 'Su mancha clara en forma de corazón tiene un gran glaciar de hielo de nitrógeno que todavía fluye. La fotografió la sonda New Horizons en 2015.'],
+    ['Atmósfera', 'Es muy delgada, de nitrógeno, metano y monóxido de carbono. Su neblina se ve azul.'],
+    ['Cinturón de Kuiper', 'Es una dona gigante de cuerpos helados más allá de Neptuno, entre unas 30 y 55 unidades astronómicas del Sol.'],
+    ['¿Sabías que?', 'New Horizons salió en enero de 2006, cuando Plutón todavía era planeta. Llegó en julio de 2015, cuando ya no lo era. La parte sur del mapa es lisa porque no se pudo fotografiar.']]}
 };

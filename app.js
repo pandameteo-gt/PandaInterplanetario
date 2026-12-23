@@ -1,6 +1,6 @@
-import {T, textura, mundo, estrellas, nave, luces, rayas, bandera, PUNTOS} from './escena.js?v=2';
-import {MUNDOS, POR} from './datos.js?v=2';
-import {HECHOS} from './hechos.js?v=2';
+import {T, textura, mundo, estrellas, nave, luces, rayas, rocas, bandera, PUNTOS} from './escena.js?v=3';
+import {MUNDOS, POR} from './datos.js?v=3';
+import {HECHOS} from './hechos.js?v=3';
 const A = window.Astronomy, $ = id => document.getElementById(id), raiz = document.documentElement, LANG = 'es-GT', D = Math.PI / 180, DIA = 864e5, UA = 149597870.7;
 const calma = matchMedia('(prefers-reduced-motion: reduce)').matches, movil = matchMedia('(pointer:coarse),(max-width:600px)'), bajo = matchMedia('(max-height:460px) and (min-aspect-ratio:21/20)');
 const sujeta = (x, a, b) => Math.min(b, Math.max(a, x)), mez = (a, b, t) => a + (b - a) * t, suave = t => t * t * t * (t * (t * 6 - 15) + 10), num = (x, d = 0) => x.toLocaleString(LANG, {maximumFractionDigits: d});
@@ -13,9 +13,14 @@ const S = {modo: 'inicio', id: 'Earth', t: Date.now(), corre: false, real: 0, lu
 /* ---------- astronomía: posiciones verdaderas ---------- */
 const E0 = 23.4392911 * D, eje = ([x, y, z]) => new T.Vector3(x, z * Math.cos(E0) - y * Math.sin(E0), -(y * Math.cos(E0) + z * Math.sin(E0))); // ecuatorial J2000 -> escena, con la eclíptica acostada
 const vec = v => eje([v.x, v.y, v.z]);
-const helio = (id, t) => { const f = new Date(t); if (id === 'Sun') return new T.Vector3(); if (id === 'Moon') return vec(A.HelioVector('Earth', f)).add(vec(A.GeoMoon(f))); return vec(A.HelioVector(id, f)); }; // en UA
+// Ceres no viene en Astronomy Engine: órbita de Kepler con los elementos del 21 de noviembre de 2025 (JD 2461000.5).
+const CE = {a: 2.7656157, e: .0795763, i: 10.587887 * D, O: 80.249631 * D, w: 73.299755 * D, M: 231.539733 * D, n: .9856076686 / 2.7656157 ** 1.5 * D, t0: Date.UTC(2025, 10, 21)};
+function ceres(t) { const M = CE.M + CE.n * (t - CE.t0) / DIA; let E = M; for (let k = 0; k < 8; k++) E -= (E - CE.e * Math.sin(E) - M) / (1 - CE.e * Math.cos(E)); const x = CE.a * (Math.cos(E) - CE.e), y = CE.a * Math.sqrt(1 - CE.e ** 2) * Math.sin(E), c = Math.cos, z = Math.sin, {O, w, i} = CE;
+  return new T.Vector3(x * (c(O) * c(w) - z(O) * z(w) * c(i)) - y * (c(O) * z(w) + z(O) * c(w) * c(i)), x * z(w) * z(i) + y * c(w) * z(i), -(x * (z(O) * c(w) + c(O) * z(w) * c(i)) - y * (z(O) * z(w) - c(O) * c(w) * c(i)))); }
+const ejeCeres = t => { const a = 291.418 * D, d = 66.764 * D; return {ra: 291.418 / 15, spin: 170.65 + 952.1532 * (t - Date.UTC(2000, 0, 1, 12)) / DIA, north: {x: Math.cos(d) * Math.cos(a), y: Math.cos(d) * Math.sin(a), z: Math.sin(d)}}; };
+const helio = (id, t) => { const f = new Date(t); if (id === 'Ceres') return ceres(t); if (id === 'Sun') return new T.Vector3(); if (id === 'Moon') return vec(A.HelioVector('Earth', f)).add(vec(A.GeoMoon(f))); return vec(A.HelioVector(id, f)); }; // en UA
 function giro(id, t) { // cómo está orientado el mundo: polo y meridiano cero
-  const e = A.RotationAxis(id, new Date(t)), n = eje([e.north.x, e.north.y, e.north.z]).normalize(), a = (e.ra * 15 + 90) * D, q = eje([Math.cos(a), Math.sin(a), 0]).normalize(), w = e.spin % 360 * D;
+  const e = id === 'Ceres' ? ejeCeres(t) : A.RotationAxis(id, new Date(t)), n = eje([e.north.x, e.north.y, e.north.z]).normalize(), a = (e.ra * 15 + 90) * D, q = eje([Math.cos(a), Math.sin(a), 0]).normalize(), w = e.spin % 360 * D;
   const x = q.clone().multiplyScalar(Math.cos(w)).add(new T.Vector3().crossVectors(n, q).multiplyScalar(Math.sin(w))).normalize(), y = new T.Vector3().crossVectors(n, x);
   return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, n, y.negate()));
 }
@@ -26,12 +31,17 @@ const lienzo = $('lienzo'), r3 = new T.WebGLRenderer({canvas: lienzo, antialias:
 const cam = new T.PerspectiveCamera(40, 1, .005, 600), mapa = new T.Scene(), cerca = new T.Scene(); luces(mapa); luces(cerca);
 const TX = {}; for (const [k, img] of Object.entries(window.carga.imagenes)) TX[k] = textura(img);
 const cielos = [mapa, cerca].map(e => { const o = estrellas(window.carga.datos['estrellas.json'], eje, 300); e.add(o); return o; });
-const NODOS = [[.387, 3.2], [.723, 4.5], [1, 6], [1.524, 7.7], [5.2, 12.5], [9.55, 16], [19.2, 20.3], [30.07, 24]].map(([r, d]) => [Math.log(r), d]);
+const NODOS = [[.387, 3.2], [.723, 4.5], [1, 6], [1.524, 7.7], [2.77, 10.1], [5.2, 12.7], [9.55, 16], [19.2, 20.3], [30.07, 24], [39.5, 27.3], [55, 30.5]].map(([r, d]) => [Math.log(r), d]);
 const F = r => { const x = Math.log(r); let i = 1; while (i < NODOS.length - 1 && x > NODOS[i][0]) i++; const [a, b] = [NODOS[i - 1], NODOS[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }, K = F(30.07) / 30.07; // distancia cómoda y factor de la escala real (mismo tamaño total)
 const enMapa = {}; for (const m of MUNDOS) { const g = enMapa[m.id] = mundo(m.id, TX[m.archivo], m.id === 'Earth' && TX.nubes, 48); g.userData.id = m.id; mapa.add(g); }
 const orbitas = MUNDOS.filter(m => m.anio && m.id !== 'Moon').map(m => { const pts = Array.from({length: 241}, (_, i) => helio(m.id, S.t + m.anio * DIA * i / 240)); pts[240].copy(pts[0]); const l = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({color: m.color, transparent: true, opacity: .34})); mapa.add(l); return {l, pts}; });
 const escala = (v, k) => { const r = v.length(); return r ? v.multiplyScalar(Math.exp(mez(Math.log(F(r) / r), Math.log(K), k))) : v; };
-const ponOrbitas = k => { for (const {l, pts} of orbitas) { const p = l.geometry.attributes.position; pts.forEach((q, i) => { const w = escala(q.clone(), k); p.setXYZ(i, w.x, w.y, w.z); }); p.needsUpdate = true; } }; ponOrbitas(0);
+let ponOrbitas = k => { for (const {l, pts} of orbitas) { const p = l.geometry.attributes.position; pts.forEach((q, i) => { const w = escala(q.clone(), k); p.setXYZ(i, w.x, w.y, w.z); }); p.needsUpdate = true; } };
+// Cinturones: posiciones de ejemplo dentro de los límites reales
+const cinturones = [['Cinturón de asteroides', 2600, 2.1, 3.3, .13, '#d8c3a0', .62], ['Cinturón de Kuiper', 2600, 31, 52, .11, '#a9c4ff', .5]].map(([n, N, a, b, gr, color, op], j) => { const azar = k => { const x = Math.sin(k * 127.1 + j * 31) * 43758.5453; return x - Math.floor(x); }, campana = k => (azar(k) + azar(k + .37) + azar(k + .71)) / 1.5 - 1;
+  const pts = Array.from({length: N}, (_, i) => { const ang = azar(i) * Math.PI * 2, r = mez(a, b, (azar(i + .2) + azar(i + .4)) / 2); return new T.Vector3(Math.cos(ang) * r, campana(i + .6) * gr * r, Math.sin(ang) * r); }), o = new T.Points(new T.BufferGeometry().setFromPoints(pts), new T.PointsMaterial({color, size: 1.7, sizeAttenuation: false, transparent: true, opacity: op, depthWrite: false})); o.frustumCulled = false; mapa.add(o);
+  const b2 = document.createElement('span'); b2.textContent = n; b2.style.setProperty('--c', color); $('rotulos').append(b2); return {o, pts, b: b2, r: (a + b) / 2, az: 0}; });
+{ const antes = ponOrbitas; ponOrbitas = k => { antes(k); for (const {o, pts} of cinturones) { const p = o.geometry.attributes.position; pts.forEach((q, i) => { const w = escala(q.clone(), k); p.setXYZ(i, w.x, w.y, w.z); }); p.needsUpdate = true; } }; } ponOrbitas(0);
 function ponPlanetas() {
   const k = S.real, tierra = escala(helio('Earth', S.t), k);
   for (const m of MUNDOS) {
@@ -42,13 +52,14 @@ function ponPlanetas() {
 const naveM = nave(); naveM.scale.setScalar(.2); mapa.add(naveM);
 mapa.add(cam); const estela = rayas(); cam.add(estela); const naveC = nave(); cam.add(naveC); // naveC acompaña a la cámara junto a cada mundo
 const naveD = nave(); naveD.scale.setScalar(.035); naveD.visible = false; cerca.add(naveD);
+const piedras = rocas(); piedras.visible = false; cerca.add(piedras);
 let actual = null; const marca = new T.Mesh(new T.RingGeometry(.075, .092, 48), new T.MeshBasicMaterial({color: '#FFF4DE', side: T.DoubleSide, transparent: true, depthTest: true})); marca.visible = false;
 const bander = Object.fromEntries(MUNDOS.map((m, i) => [m.id, null])); let puesta = null;
 function planta(id, dir) { // dir: hacia dónde va, en el sistema del mundo que gira
   if (puesta) puesta.removeFromParent(); puesta = null; if (!dir || id === 'Sun') return; const b = puesta = bander[id] ||= bandera(PUNTOS[MUNDOS.findIndex(m => m.id === id) % 6]), n = dir.clone().normalize(), f = {Jupiter: .065, Saturn: .098, Uranus: .023, Neptune: .017}[id] || 0;
   b.position.copy(n).multiplyScalar(POR[id].gas ? 1.03 : 1.002); b.position.y *= 1 - f; const norte = new T.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(); b.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(norte.clone().cross(n), norte, n)); b.rotateX(.95); b.scale.setScalar(.13); actual.cuerpo.add(b); }
 function plantaSi(id) { if (!S.sellos[id]?.m) { planta(id, null); return; } const q = POR[id].mision; if (q.tipo === 'lugar') planta(id, lugar(q.lat, q.lon)); else { const c = deFrente(id), v = new T.Vector3(Math.cos(c.alt) * Math.sin(c.az - .35), Math.sin(c.alt) + .25, Math.cos(c.alt) * Math.cos(c.az - .35)); planta(id, v.applyQuaternion(actual.cuerpo.quaternion.clone().invert())); } }
-const vistas = {}; function acerca(id) { if (actual) cerca.remove(actual); actual = vistas[id] ||= mundo(id, TX[POR[id].archivo], id === 'Earth' && TX.nubes, 128); cerca.add(actual); actual.cuerpo.quaternion.copy(giro(id, S.t)); actual.cuerpo.add(marca); marca.visible = false; }
+const vistas = {}; function acerca(id) { if (actual) cerca.remove(actual); actual = vistas[id] ||= mundo(id, TX[POR[id].archivo], id === 'Earth' && TX.nubes, 128); cerca.add(actual); piedras.visible = id === 'Ceres'; actual.cuerpo.quaternion.copy(giro(id, S.t)); actual.cuerpo.add(marca); marca.visible = false; }
 const solDe = id => id === 'Sun' ? new T.Vector3(1, 0, 0) : helio(id, S.t).negate().normalize();
 let solFijo = null; // solo en la bienvenida y el despegue, para que Guatemala amanezca
 
@@ -56,7 +67,7 @@ let solFijo = null; // solo en la bienvenida y el despegue, para que Guatemala a
 const C = {az: 0, alt: .5, d: 40, foco: new T.Vector3(), corr: [0, 0], libre: false}; let anim = null, W = 1, H = 1, primero = true, lado = [0, 0];
 const mover = (a, dur = 1500) => { if (a.d === undefined && anim?.a.d) a.d = anim.a.d; const de = {az: C.az, alt: C.alt, d: C.d, corr: [...C.corr], foco: C.foco.clone()}; if (a.az !== undefined) a.az = de.az + ((a.az - de.az + Math.PI * 3) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; anim = {de, a, t0: performance.now(), dur: calma ? 1 : dur}; };
 const anchoUtil = () => Math.min(W / H, 1), radioDe = id => id === 'Saturn' ? 2.3 : id === 'Sun' ? 1.5 : 1.12;
-const distMundo = id => radioDe(id) / Math.sin(20 * D) / Math.min(1, W / H * 1.02) * 1.06, distMapa = () => Math.max(46, 52 / (W / H));
+const distMundo = id => radioDe(id) / Math.sin(20 * D) / Math.min(1, W / H * 1.02) * 1.06, distMapa = () => Math.max(50, 56 / (W / H));
 const alLado = () => bajo.matches && suelto() && !raiz.classList.contains('sinTexto'); // teléfono acostado: texto a la izquierda, mundo a la derecha
 function ponCamara() {
   cam.up.set(0, 1, 0); const ca = Math.cos(C.alt); cam.position.set(C.foco.x + C.d * ca * Math.sin(C.az), C.foco.y + C.d * Math.sin(C.alt), C.foco.z + C.d * ca * Math.cos(C.az)); cam.lookAt(C.foco);
@@ -88,16 +99,17 @@ function textoMapa() {
   if (S.real > .5) { const km = 1 / K * UA; texto.pon(`<h1>Así de vacío es el espacio</h1><p>Ahora tamaños y distancias usan la misma escala. Los planetas siguen ahí, pero son más pequeños que un punto de tu pantalla; las etiquetas marcan dónde están.</p><p class="mas">Si el Sol fuera una naranja, la Tierra sería un granito de arena a unos 8 metros, y Neptuno estaría a unos 250 metros.</p>`); }
   else texto.pon(`<h1>Sistema solar</h1><p>Los planetas están donde se encuentran el ${esc(fecha(S.t))}. Toca uno y Pandita te lleva.</p><p class="mas">Tamaños y distancias están ajustados para que quepan. Prueba «Escala real» para ver lo vacío que es el espacio.</p>`);
 }
-function irMapa(desde) { solFijo = null; S.mision = null; luz(false); cerca.remove(cam); mapa.add(cam); naveC.visible = false; naveD.visible = false; naveM.visible = true; actual && (marca.visible = false); modo('mapa'); ponPlanetas(); C.foco.set(0, 0, 0); C.corr = [0, 0]; C.libre = false;
-  const p = enMapa[S.id].position; C.az = S.id === 'Sun' ? .4 : Math.atan2(p.x, p.z) + .35; C.alt = W / H < .8 ? .95 : .55; C.d = desde ? distMapa() * .55 : distMapa(); mover({d: distMapa()}, 1800); textoMapa(); }
+function irMapa(desde) { autoFin(); solFijo = null; S.mision = null; luz(false); cerca.remove(cam); mapa.add(cam); naveC.visible = false; naveD.visible = false; naveM.visible = true; actual && (marca.visible = false); modo('mapa'); ponPlanetas(); C.foco.set(0, 0, 0); C.corr = [0, 0]; C.libre = false;
+  const p = enMapa[S.id].position; C.az = S.id === 'Sun' ? .4 : Math.atan2(p.x, p.z) + (p.length() > 21 ? Math.PI - .5 : .35); C.alt = W / H < .8 ? .95 : .55; C.d = desde ? distMapa() * .55 : distMapa(); mover({d: distMapa()}, 1800); textoMapa(); }
 function irMundo(id) { S.id = id; solFijo = null; S.mision = null; S.corre && corre(false); mapa.remove(cam); cerca.add(cam); naveC.visible = true; naveD.visible = false; acerca(id); plantaSi(id); luz(false); modo('mundo'); C.foco.set(0, 0, 0); C.corr = [0, 0]; C.libre = false; const f = deFrente(id); C.az = f.az - .5; C.alt = f.alt + .15; C.d = distMundo(id) * 2.4; mover({...f, d: distMundo(id)}, 2200);
   const nuevo = !S.sellos[id]; if (nuevo) { S.sellos[id] = {f: Date.now(), m: 0}; guarda.pon('pasaporte', S.sellos); aviso(`Sello nuevo: ${POR[id].n}`); } pintaTira(); ficha(); }
 function ficha() {
   S.ver = 'texto'; const m = POR[S.id], h = helio(m.id, S.t), t = helio('Earth', S.t).distanceTo(h) * UA, luzT = t / 299792.458; if (S.mision) S.mision = null;
-  const lejos = m.id === 'Earth' ? '' : m.id === 'Moon' ? `Hoy está a ${num(t)} km de la Tierra` : `Está a ${num(t / 1e6)} millones de km de la Tierra; su luz tarda ${tiempo(luzT)} en llegarnos`;
-  texto.pon(`<h1>${m.n}</h1><p class="lema">${m.lema}</p><p>${m.texto}</p><p class="mas">${[...m.datos, lejos].filter(Boolean).join('. ')}.</p>`); botonMision();
+  const lejos = m.id === 'Earth' ? '' : m.id === 'Moon' ? `Hoy está a ${num(t)} km de la Tierra` : `Hoy está a ${UAtxt(t)} UA de la Tierra (${kmTxt(t)}); la luz tarda ${reloj(luzT)}`;
+  texto.pon(`<h1>${m.n}</h1><p class="lema">${m.lema}</p><p>${m.texto}</p><p class="mas">${[...m.datos, lejos].filter(Boolean).join('. ')}.</p>`, !!S.auto); botonMision();
 }
 const tiempo = s => s < 90 ? `${num(s, 1)} segundos` : s < 5400 ? `${num(s / 60)} minutos` : `${num(s / 3600, 1)} horas`;
+const reloj = s => { if (s < 60) return `${num(s, 1)} segundos`; const m = Math.round(s / 60); return s < 3600 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.floor(m / 60)} h ${m % 60} min`; }, UAtxt = km => num(km / UA, km < UA * .1 ? 4 : 2), kmTxt = km => km > 2e6 ? `${num(km / 1e6, km < 1e8 ? 1 : 0)} millones de km` : `${num(km)} km`;
 const largo = d => d < 2 ? `${num(d * 24)} horas` : d < 60 ? `${num(d)} días` : d < 700 ? `${num(d / 30.44)} meses` : `${num(d / 365.25, 1)} años`;
 
 /* ---------- viaje ---------- */
@@ -121,33 +133,47 @@ function enRuta(v, u) { // nave y cámara en el momento u (0 a 1)
     const w = p.clone().sub(q), k = sujeta(o.c.clone().sub(q).dot(w) / w.lengthSq(), 0, 1), x = q.clone().addScaledVector(w, k), h = x.distanceTo(o.c), d = o.r + .12 * f; if (h < d && k < .98) q.addScaledVector(x.sub(o.c).divideScalar(h || 1), (d - h) / (1 - k)); } // nada tapa a la nave
   return {p, tan, q, vel, f, s};
 }
-async function viajar(id) {
-  if (S.modo === 'viaje' || S.modo === 'despegue') return; if (S.modo === 'mundo' && id === S.id) { ficha(); return; }
+let yendo = false; // durante el fundido de salida no se acepta otro viaje
+async function viajar(id, auto) {
+  if (yendo || S.modo === 'viaje' || S.modo === 'despegue') return; if (!auto) autoFin(); if (S.modo === 'mundo' && id === S.id) { ficha(); return; }
   cerrarMenus(); const de = S.id, km = helio(de, S.t).distanceTo(helio(id, S.t)) * UA; corre(false);
-  $('viajeT').textContent = `Rumbo ${POR[id].al}`; $('viajeD').textContent = km < 1000 ? '' : `${km > 2e6 ? num(km / 1e6) + ' millones de' : num(km)} km. A la luz le toma ${tiempo(km / 299792.458)}; a una sonda rápida, unos ${largo(km / 58000 / 24)} en línea recta.`;
-  const arranca = () => {
+  const origen = id === 'Earth' ? de : 'Earth', kt = helio('Earth', S.t).distanceTo(helio(origen === 'Earth' ? id : origen, S.t)) * UA, dias = kt / 58000 / 24, avion = kt / 900 / 24; $('viajeT').textContent = `Rumbo ${POR[id].al}`;
+  const nm = MUNDOS.indexOf(POR[id]), luzS = kt / 299792.458, nota = (nm % 2 ? `En avión, a 900 km/h, tardarías cerca de ${largo(avion).replace(/^([\d,]{2,})\.\d/, "$1")}.` : `Una sonda a 58,000 km/h tardaría cerca de ${largo(dias)} en línea recta.`) + ' ' + ['1 UA es la distancia media de la Tierra al Sol: 149.6 millones de km.', `Los mensajes de radio viajan a la velocidad de la luz: saludar y recibir respuesta tomaría ${reloj(luzS * 2)}.`, id === 'Earth' ? 'Pandita vuelve a casa.' : `Desde la Tierra se ve como era hace ${reloj(luzS)}, cuando salió su luz.`][nm % 3];
+  $('viajeD').innerHTML = `<span class="desde">${id === 'Earth' ? `De ${POR[de].el} a la Tierra` : 'Desde la Tierra'}, hoy${POR[id].zona ? '. ' + POR[id].zona : ''}</span><span class="cifras"><span><b>${UAtxt(kt)} UA</b>unidades astronómicas</span><span><b>${kmTxt(kt)}</b>en kilómetros</span><span><b>${reloj(kt / 299792.458)}</b>viajando a la luz</span></span><span class="mas">${nota}</span>`; $('tramo').hidden = false; $('tramoA').textContent = POR[de].n; $('tramoB').textContent = POR[id].n;
+  const arranca = () => { yendo = false;
     if (S.modo === 'mundo') { cerca.remove(cam); mapa.add(cam); } S.real = S.realA = 0; cambio = null; ponOrbitas(0); escalaBtn(); luz(false); modo('viaje'); ponPlanetas(); naveC.visible = naveD.visible = false; naveM.visible = true; texto.ocultar();
-    const v = ruta(de, id); vuelo = {...v, id, t0: performance.now(), dur: 5200 + Math.min(1800, v.l * 60)};
+    const v = ruta(de, id); vuelo = {...v, id, t0: performance.now(), dur: 9000 + Math.min(2500, v.l * 90)};
   };
   if (calma) { S.real = S.realA = 0; cambio = null; ponOrbitas(0); escalaBtn(); irMundo(id); return; }
-  await velo(arranca);
+  yendo = true; await velo(arranca);
 }
-const llegar = () => { if (!vuelo) return; const id = vuelo.id; vuelo.fin = true; velo(() => { vuelo = null; estela.corre(0, 0); irMundo(id); }); };
+const llegar = () => { if (!vuelo || vuelo.fin) return; const id = vuelo.id; vuelo.fin = true; velo(() => { vuelo = null; estela.corre(0, 0); irMundo(id); }); };
 function pasoVuelo(ahora, dt) {
-  const v = vuelo, u = sujeta((ahora - v.t0) / v.dur, 0, 1), {p, tan, q, vel, f, s} = enRuta(v, u), t = ahora / 1000, giraCabeza = suave(sujeta(1 - Math.abs(u - .3) / .16, 0, 1));
-  naveM.position.copy(p); naveM.lookAt(p.clone().add(tan)); naveM.rotateZ(Math.sin(ahora / 700) * .08); naveM.scale.setScalar(s); naveM.anima(t, .35 + .65 * vel); naveM.pandita.rotation.y = giraCabeza * 2.75; naveM.pandita.position.y = .66 + Math.abs(Math.sin(t * 6)) * .05 * giraCabeza;
+  const v = vuelo, u = sujeta((ahora - v.t0) / v.dur, 0, 1), {p, tan, q, vel, f, s} = enRuta(v, u), t = ahora / 1000, giraCabeza = suave(sujeta(Math.min((u - .05) / .12, (.88 - u) / .12), 0, 1));
+  $('tramoI').style.left = suave(u) * 100 + '%'; naveM.position.copy(p); naveM.lookAt(p.clone().add(tan)); naveM.rotateZ(Math.sin(ahora / 700) * .08); naveM.scale.setScalar(s); naveM.anima(t, .35 + .65 * vel); naveM.pandita.rotation.y = giraCabeza * 2.75; naveM.pandita.position.y = .69 + Math.abs(Math.sin(t * 6)) * .04 * giraCabeza;
   cam.up.set(0, 1, 0); cam.position.copy(q); cam.lookAt(p.clone().addScaledVector(tan, 1.6 * f).addScaledVector(ARRIBA, .12 * f).lerp(enMapa[v.id].position, .3 * suave(u))); estela.corre(dt, vel * .9); if (u >= 1 && !v.fin) llegar();
 }
+
+/* ---------- explorador automático: del Sol a Plutón ---------- */
+const TXT1 = 11, TXT2 = 22, ESTANCIA = 26; let vigilia = null;
+const despierta = async on => { try { if (on) vigilia ||= await navigator.wakeLock?.request('screen'); else { await vigilia?.release(); vigilia = null; } } catch {} }; // que el teléfono no se apague a medio recorrido
+function pintaAuto() { const a = S.auto; raiz.classList.toggle('auto', !!a); $('auto').hidden = !a; if (!a) return; $('autoN').innerHTML = `<i>Automático </i>${a.n + 1} de ${MUNDOS.length}`; $('autoPausa').textContent = a.pausa ? 'Seguir' : 'Pausar'; $('autoPausa').setAttribute('aria-pressed', a.pausa); }
+function autoIr(n) { if (yendo) return; if (n >= MUNDOS.length) { autoFin(); velo(() => { irMapa(); aviso('Recorrido completo: del Sol a Plutón'); }); return; } S.auto = {n, s: 0, fase: 0, pausa: false}; pintaAuto(); despierta(true); viajar(MUNDOS[n].id, true); }
+function autoFin() { if (!S.auto) return; S.auto = null; pintaAuto(); despierta(false); }
+const autoPausa = on => { if (S.auto) { S.auto.pausa = on; pintaAuto(); } };
+function pasoAuto(dt) { const a = S.auto; if (!a || a.pausa || S.modo !== 'mundo' || document.querySelector('dialog[open]')) return; a.s += dt; if (a.fase === 0 && a.s > TXT1) { a.fase = 1; hechos(0); } if (a.fase === 1 && a.s > TXT2) { a.fase = 2; if (movil.matches) texto.ocultar(); } if (a.s > ESTANCIA) autoIr(a.n + 1); }
+$('autoBtn').onclick = () => autoIr(0); $('autoPausa').onclick = () => autoPausa(!S.auto?.pausa); $('autoSale').onclick = () => { autoFin(); texto.cuenta(); };
+$('autoSig').onclick = () => { if (S.modo === 'viaje') { if (vuelo && !vuelo.fin) llegar(); } else if (S.auto && S.modo === 'mundo') autoIr(S.auto.n + 1); };
 
 /* ---------- bienvenida y despegue desde Guatemala ---------- */
 const G = () => lugar(14.63, -90.51).applyQuaternion(actual.cuerpo.quaternion), este = g => new T.Vector3().crossVectors(new T.Vector3(0, 1, 0).applyQuaternion(actual.cuerpo.quaternion), g).normalize();
 function portada() { const v = W / H < 1.05; C.foco.set(0, 0, 0); C.d = v ? 6 : 4.6; C.corr = v ? [.2, -.74] : [.6, -.42]; const g = G(); C.az = Math.atan2(g.x, g.z) - (v ? .1 : .25); C.alt = Math.asin(g.y) + .1; anim = null; }
-function bienvenida() { vuelo = null; cambio = null; S.real = S.realA = 0; ponOrbitas(0); escalaBtn(); corre(false); S.mision = null; $('bienvenida').hidden = false; cerrarMenus(); S.id = 'Earth'; mapa.remove(cam); cerca.add(cam); acerca('Earth'); planta('Earth', null); const g = G(); solFijo = g.clone().multiplyScalar(.8).addScaledVector(este(g), .75).normalize(); luz(false); naveC.visible = true; naveD.visible = false; estela.corre(0, 0); modo('inicio'); portada(); $('despegar').focus({preventScroll: true}); }
+function bienvenida() { autoFin(); vuelo = null; cambio = null; S.real = S.realA = 0; ponOrbitas(0); escalaBtn(); corre(false); S.mision = null; $('bienvenida').hidden = false; cerrarMenus(); S.id = 'Earth'; mapa.remove(cam); cerca.add(cam); acerca('Earth'); planta('Earth', null); const g = G(); solFijo = g.clone().multiplyScalar(.8).addScaledVector(este(g), .75).normalize(); luz(false); naveC.visible = true; naveD.visible = false; estela.corre(0, 0); modo('inicio'); portada(); $('despegar').focus({preventScroll: true}); }
 let salida = null;
 function despegar() {
   $('bienvenida').classList.add('sale'); setTimeout(() => { $('bienvenida').hidden = true; $('bienvenida').classList.remove('sale'); }, calma ? 0 : 500);
   if (calma) { sello('Earth'); irMapa(); return; }
-  modo('despegue'); $('viajeT').textContent = 'Guatemala, plataforma de lanzamiento'; $('viajeD').textContent = 'Pandita se abrocha el cinturón.'; naveC.visible = false; naveD.visible = true; salida = {t0: performance.now(), dur: 8200, n: -1}; texto.ocultar();
+  modo('despegue'); $('viajeT').textContent = 'Guatemala, plataforma de lanzamiento'; $('viajeD').textContent = 'Pandita se abrocha el cinturón.'; $('tramo').hidden = true; naveC.visible = false; naveD.visible = true; salida = {t0: performance.now(), dur: 8200, n: -1}; texto.ocultar();
 }
 const sello = id => { if (!S.sellos[id]) { S.sellos[id] = {f: Date.now(), m: 0}; guarda.pon('pasaporte', S.sellos); pintaTira(); } };
 function finDespegue() { if (!salida || salida.fin) return; salida.fin = true; velo(() => { salida = null; estela.corre(0, 0); sello('Earth'); irMapa(true); }); }
@@ -175,7 +201,7 @@ function mision() {
 }
 function logro() {
   const m = POR[S.id], primera = !S.sellos[S.id]?.m; S.mision.hecha = true; S.sellos[S.id] = {...(S.sellos[S.id] || {f: Date.now()}), m: 1}; guarda.pon('pasaporte', S.sellos); botonMision(); pintaTira(); $('resp').innerHTML = `<strong>¡Misión cumplida!</strong> ${m.mision.bien}`; $('pista')?.remove(); naveC.fiesta = performance.now(); plantaSi(S.id);
-  if (primera) { const n = MUNDOS.filter(x => S.sellos[x.id]?.m).length; aviso(n === MUNDOS.length ? '¡Completaste las 10 misiones!' : `Estrella ganada: ${n} de ${MUNDOS.length} misiones`); }
+  if (primera) { const n = MUNDOS.filter(x => S.sellos[x.id]?.m).length; aviso(n === MUNDOS.length ? `¡Completaste las ${MUNDOS.length} misiones!` : `Estrella ganada: ${n} de ${MUNDOS.length} misiones`); }
 }
 const rayo = new T.Raycaster();
 function toque(x, y) { // en el mundo: revisa la misión; en el mapa: lo más cercano
@@ -191,7 +217,7 @@ function toque(x, y) { // en el mundo: revisa la misión; en el mapa: lo más ce
 const KG = .45359237, enLb = () => S.unidad === 'lb';
 function peso() {
   S.ver = 'peso'; S.mision = null; const m = POR[S.id];
-  texto.pon(`<h2>Tu peso ${m.en}</h2><div class="reg"><label for="num">En la Tierra peso</label><input id="num" type="number" inputmode="decimal" min="1" max="2000" step="any" enterkeyhint="done"><button id="uni"></button></div><input type="range" id="kg" min="20" max="330" step="1" aria-label="Peso en la Tierra, en libras"><p class="pesa"><output id="res"></output></p><p class="mas">${m.id === 'Sun' ? 'Sería en su superficie visible, y no hay traje que aguante.' : m.gas ? 'Medido en lo alto de sus nubes, porque no tiene suelo donde pararse.' : 'Tu cuerpo es el mismo; lo que cambia es la fuerza con que te jala el mundo.'}</p>`, true);
+  texto.pon(`<h2>Tu peso ${m.en}</h2><div class="reg"><label for="num">En la Tierra peso</label><input id="num" type="number" inputmode="decimal" min="1" max="2000" step="any" enterkeyhint="done"><button id="uni"></button></div><input type="range" id="kg" min="20" max="330" step="1" aria-label="Peso en la Tierra, en libras"><p class="pesa"><output id="res"></output></p><p class="mas">${m.enano ? 'Con tan poca gravedad, un salto normal te haría flotar un buen rato.' : m.id === 'Sun' ? 'Sería en su superficie visible, y no hay traje que aguante.' : m.gas ? 'Medido en lo alto de sus nubes, porque no tiene suelo donde pararse.' : 'Tu cuerpo es el mismo; lo que cambia es la fuerza con que te jala el mundo.'}</p>`, true);
   const caja = $('num'), redondo = x => +x.toFixed(1), ver = () => { const x = S.peso * m.g, lb = num(x, x < 100 ? 1 : 0), kg = num(x * KG, x * KG < 100 ? 1 : 0); $('res').innerHTML = enLb() ? `Aquí: <b>${lb} lb</b> (${kg} kg)` : `Aquí: <b>${kg} kg</b> (${lb} lb)`; $('kg').value = S.peso; $('uni').innerHTML = `${enLb() ? 'libras' : 'kilos'}<span class="oculto">. Cambiar a ${enLb() ? 'kilos' : 'libras'}</span>`; };
   const pon = () => { caja.value = redondo(enLb() ? S.peso : S.peso * KG); }, guardar = () => { guarda.pon('peso', S.peso); guarda.pon('unidad', S.unidad); };
   caja.oninput = () => { const x = parseFloat(caja.value); if (x >= 1 && x <= 2000) { S.peso = enLb() ? x : x / KG; ver(); guardar(); } else $('res').textContent = 'Escribe un peso entre 1 y 2,000.'; };
@@ -225,7 +251,7 @@ $('fecha').onchange = e => { const d = e.target.value.split('-').map(Number), t 
 $('hoy').onclick = () => { corre(false); S.t = Date.now(); ponFecha(); ponPlanetas(); textoMapa(); };
 const escalaBtn = () => { const r = (S.realA ?? S.real) > .5; $('escala').setAttribute('aria-pressed', r); $('escala').textContent = r ? 'Escala cómoda' : 'Escala real'; };
 $('escala').onclick = () => { const a = (S.realA ?? S.real) > .5 ? 0 : 1; S.realA = a; cambio = {de: S.real, a, t0: performance.now()}; escalaBtn(); const v = S.real; S.real = a; textoMapa(); S.real = v; };
-$('mision').onclick = mision; $('pesoBtn').onclick = peso; $('datosBtn').onclick = () => hechos(); $('luz').onclick = () => luz(!S.luz);
+$('mision').onclick = () => { autoPausa(true); mision(); }; $('pesoBtn').onclick = () => { autoPausa(true); peso(); }; $('datosBtn').onclick = () => { autoPausa(true); hechos(); }; $('luz').onclick = () => luz(!S.luz);
 $('ira').onclick = $('mapaBtn').onclick = () => { if (S.modo === 'mundo') velo(() => irMapa()); else if (S.modo === 'mapa') { textoMapa(); mover({d: distMapa(), alt: W / H < .8 ? .95 : .55}, 900); } };
 $('saltar').onclick = () => { if (S.modo === 'despegue') finDespegue(); else if (vuelo && !vuelo.fin) llegar(); };
 $('despegar').onclick = despegar; $('volver').onclick = () => velo(bienvenida);
@@ -235,19 +261,20 @@ let avisoT = 0; function aviso(t) { $('aviso').textContent = t; $('aviso').class
 $('tira').innerHTML = MUNDOS.map(m => `<button data-id="${m.id}"><i style="background-image:url(mapas/${m.archivo}.jpg)"></i>${m.n}<b hidden>★</b></button>`).join(''); $('tira').onclick = e => { const b = e.target.closest('button'); if (b) viajar(b.dataset.id); };
 function pintaTira() { for (const b of $('tira').children) { const s = S.sellos[b.dataset.id], aqui = S.modo === 'mundo' && b.dataset.id === S.id; b.toggleAttribute('aria-current', aqui); b.classList.toggle('visto', !!s); b.lastElementChild.hidden = !s?.m; b.setAttribute('aria-label', `${POR[b.dataset.id].n}${s?.m ? ', misión cumplida' : s ? ', visitado' : ''}`); if (aqui) $('tira').scrollTo({left: b.offsetLeft - $('tira').clientWidth / 2 + b.offsetWidth / 2, behavior: calma ? 'auto' : 'smooth'}); } $('cuantos').textContent = `${MUNDOS.filter(m => S.sellos[m.id]).length}/${MUNDOS.length}`; }
 const rot = {}; for (const m of MUNDOS) { const b = document.createElement('button'); b.textContent = m.n; b.style.setProperty('--c', m.color); b.tabIndex = -1; b.onclick = () => viajar(m.id); $('rotulos').append(b); rot[m.id] = {b, w: 0}; }
-const ORDEN = ['Sun', 'Earth', 'Jupiter', 'Saturn', 'Mars', 'Venus', 'Neptune', 'Uranus', 'Mercury', 'Moon'], tmp = new T.Vector3();
+const ORDEN = ['Sun', 'Earth', 'Jupiter', 'Saturn', 'Mars', 'Venus', 'Neptune', 'Uranus', 'Pluto', 'Ceres', 'Mercury', 'Moon'], tmp = new T.Vector3();
 function pantalla(id) { const g = enMapa[id]; tmp.copy(g.position).project(cam); const z = tmp.z, x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H, r = g.scale.x / Math.max(.01, cam.position.distanceTo(g.position)) / Math.tan(20 * D) * H / 2; return {x, y, r, z}; }
 function cercano(x, y) { let mejor = null, d0 = 30; for (const m of MUNDOS) { const p = pantalla(m.id); if (p.z > 1) continue; const d = Math.hypot(p.x - x, p.y - y) - p.r; if (d < d0) { d0 = d; mejor = m.id; } } return mejor; }
 function rotulos() {
-  const cajas = []; for (const id of ORDEN) { const o = rot[id], p = pantalla(id); o.w ||= o.b.offsetWidth; const x = p.x, y = p.y + p.r + 5, q = [x - o.w / 2, y, x + o.w / 2, y + 26]; const ok = S.modo === 'mapa' && p.z < 1 && q[0] > -o.w * .4 && q[2] < W + o.w * .4 && y > 54 && y < H - 8 && !cajas.some(k => q[0] < k[2] && q[2] > k[0] && q[1] < k[3] && q[3] > k[1]);
+  const f = $('firma'), cajas = [[f.offsetLeft, f.offsetTop, f.offsetLeft + f.offsetWidth, H]]; for (const id of ORDEN) { const o = rot[id], p = pantalla(id); o.w ||= o.b.offsetWidth; const x = sujeta(p.x, o.w / 2 + 2, W - o.w / 2 - 2), y = p.y + p.r + 5, q = [x - o.w / 2, y, x + o.w / 2, y + 26]; const ok = S.modo === 'mapa' && p.z < 1 && p.x > -6 && p.x < W + 6 && y > 54 && y < H - 8 && !cajas.some(k => q[0] < k[2] && q[2] > k[0] && q[1] < k[3] && q[3] > k[1]);
     o.b.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { cajas.push(q); o.b.style.transform = `translate(${(x - o.w / 2).toFixed(1)}px,${y.toFixed(1)}px)`; } }
+  for (const o of cinturones) { let ok = false; o.w ||= o.b.offsetWidth; if (S.modo === 'mapa') for (let k = 0; k < 24 && !ok; k++) { const a = o.az + k * Math.PI / 12; tmp.copy(escala(new T.Vector3(Math.cos(a) * o.r, 0, Math.sin(a) * o.r), S.real)).project(cam); const x = (tmp.x + 1) / 2 * W - o.w / 2, y = (1 - tmp.y) / 2 * H - 11, q = [x, y, x + o.w, y + 22]; if (tmp.z < 1 && x > 6 && q[2] < W - 62 && y > 60 && y < H - 74 && !cajas.some(c => q[0] < c[2] + 6 && q[2] > c[0] - 6 && q[1] < c[3] && q[3] > c[1])) { ok = true; o.az = a; cajas.push(q); o.b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } } o.b.style.visibility = ok ? 'visible' : 'hidden'; }
 }
 
 /* pasaporte, créditos, pantalla completa */
 function pasaporte() {
   const v = MUNDOS.filter(m => S.sellos[m.id]).length, e = MUNDOS.filter(m => S.sellos[m.id]?.m).length;
-  $('pasTxt').textContent = e === MUNDOS.length ? 'Visitaste los diez mundos y cumpliste todas las misiones. ¡Eres explorador del sistema solar!' : `${v} de ${MUNDOS.length} mundos visitados y ${e} ${e === 1 ? 'misión cumplida' : 'misiones cumplidas'}.${v < MUNDOS.length ? ' Cada mundo que visitas deja un sello.' : ' Te falta completar las estrellas.'}`;
-  $('sellos').innerHTML = MUNDOS.map((m, i) => { const s = S.sellos[m.id]; return `<li class="${s ? 'si' : 'no'}" style="--c:${m.color};--g:${[-7, 5, -3, 8, -5, 4, -8, 3, 6, -4][i]}deg"><div><i style="background-image:url(mapas/${m.archivo}.jpg)"></i>${s?.m ? '<b aria-hidden="true">★</b>' : ''}</div><strong>${m.n}</strong><span>${s ? new Intl.DateTimeFormat(LANG, {day: 'numeric', month: 'short', year: 'numeric'}).format(s.f) + (s.m ? '<br>Misión cumplida' : '') : 'Sin visitar'}</span></li>`; }).join(''); $('borrar').hidden = !v; $('pasaporte').showModal();
+  $('pasTxt').textContent = e === MUNDOS.length ? 'Visitaste los doce mundos y cumpliste todas las misiones. ¡Eres explorador del sistema solar!' : `${v} de ${MUNDOS.length} mundos visitados y ${e} ${e === 1 ? 'misión cumplida' : 'misiones cumplidas'}.${v < MUNDOS.length ? ' Cada mundo que visitas deja un sello.' : ' Te falta completar las estrellas.'}`;
+  $('sellos').innerHTML = MUNDOS.map((m, i) => { const s = S.sellos[m.id]; return `<li class="${s ? 'si' : 'no'}" style="--c:${m.color};--g:${[-7, 5, -3, 8, -5, 4, -8, 3, 6, -4][i % 10]}deg"><div><i style="background-image:url(mapas/${m.archivo}.jpg)"></i>${s?.m ? '<b aria-hidden="true">★</b>' : ''}</div><strong>${m.n}</strong><span>${s ? new Intl.DateTimeFormat(LANG, {day: 'numeric', month: 'short', year: 'numeric'}).format(s.f) + (s.m ? '<br>Misión cumplida' : '') : 'Sin visitar'}</span></li>`; }).join(''); $('borrar').hidden = !v; $('pasaporte').showModal();
 }
 $('pasBtn').onclick = pasaporte; $('borrar').onclick = () => { if (confirm('¿Borrar todos los sellos y estrellas de este dispositivo?')) { S.sellos = {}; guarda.pon('pasaporte', {}); pintaTira(); botonMision(); $('pasaporte').close(); } };
 for (const b of document.querySelectorAll('[data-creditos]')) b.onclick = () => $('creditos').showModal();
@@ -262,8 +289,9 @@ function cuadro(ahora) {
   requestAnimationFrame(cuadro); const dt = Math.min(.1, (ahora - antes) / 1000); antes = ahora; if (document.hidden) return;
   if (anim) { const u = sujeta((ahora - anim.t0) / anim.dur, 0, 1), e = 1 - (1 - u) ** 3, {de, a} = anim; for (const k of ['az', 'alt']) if (a[k] !== undefined) C[k] = mez(de[k], a[k], e); if (a.d) C.d = Math.exp(mez(Math.log(de.d), Math.log(a.d), e)); if (u >= 1) anim = null; }
   else if (!C.libre && !calma && S.modo === 'mundo' && !S.mision) C.az += dt * .045;
+  pasoAuto(dt); if (piedras.visible && !calma) piedras.rotation.y += dt * .006;
   const enM = S.modo === 'mapa' || S.modo === 'viaje';
-  if (S.modo === 'viaje' || S.modo === 'despegue') cam.clearViewOffset();
+  if (S.modo === 'viaje') cam.setViewOffset(W, H, W / H < 1.05 ? -W * .05 : -W * .2, H * (bajo.matches ? .16 : W / H < 1.05 ? .2 : .1), W, H); else if (S.modo === 'despegue') cam.clearViewOffset(); // en el viaje la nave sube para dejar sitio al texto
   if (S.modo === 'viaje' && vuelo) pasoVuelo(ahora, dt); else if (S.modo === 'despegue' && salida) pasoDespegue(ahora, dt); else ponCamara();
   if (S.modo === 'mapa') {
     if (S.corre) { S.t += dt * DIA * 12; if (new Date(S.t).getFullYear() > 2100) corre(false); } if (cambio) { const u = sujeta((ahora - cambio.t0) / (calma ? 1 : 2600), 0, 1); S.real = mez(cambio.de, cambio.a, suave(u)); ponOrbitas(S.real); if (u >= 1) cambio = null; }
@@ -272,9 +300,9 @@ function cuadro(ahora) {
   }
   rotulos();
   if (!enM && actual) { actual.luz += ((S.luz ? 1 : 0) - actual.luz) * Math.min(1, dt * 5); if (actual.u) actual.u.corre.value = calma ? 0 : ahora * 4e-7 % 1; actual.actualiza(solFijo || solDe(S.id));
-    if (naveC.visible) { const v = W / H < 1.05, ini = S.modo === 'inicio', t = calma ? 0 : ahora / 1000, h = .4 * Math.tan(20 * D), w = h * W / H, sz = ini ? (v ? .4 * Math.min(1, w / .076) : .5) : v ? .17 : .26; naveC.scale.setScalar(sz * .08); const [x, y] = ini ? (v ? [.05, -.24] : [.3, .3]) : alLado() ? [.84, -.3] : v ? [-.6, .34] : [-.62, .1];
+    if (naveC.visible) { const v = W / H < 1.05, ini = S.modo === 'inicio', t = calma ? 0 : ahora / 1000, h = .4 * Math.tan(20 * D), w = h * W / H, sz = ini ? (v ? .37 * Math.min(1, w / .076) : .46) : v ? .17 : .26; naveC.scale.setScalar(sz * .08); const [x, y] = ini ? (v ? [.12, -.36] : [.3, .26]) : alLado() ? [.84, -.3] : v ? [-.6, .34] : [-.62, .1];
       const fi = naveC.fiesta && ahora - naveC.fiesta < 2000 && !calma ? (ahora - naveC.fiesta) / 2000 : 0; naveC.position.set((x - lado[0]) * w, (y - lado[1]) * h + Math.sin(t * 1.3) * .0028, -.4); naveC.rotation.set(.3 + Math.sin(t * .9) * .05, .5 + Math.sin(t * .6) * .1 + suave(fi) * Math.PI * 2, -.1 + Math.sin(t * 1.1) * .04); naveC.pandita.rotation.set(0, -.25 + Math.sin(t * .7) * .25, Math.sin(t * 1.7) * .07); naveC.anima(t, .3, false, fi); } }
   r3.render(enM ? mapa : cerca, cam); if (primero) { primero = false; requestAnimationFrame(() => dispatchEvent(new Event('explorer:listo'))); }
 }
 ponFecha(); escalaBtn(); corre(false); bienvenida(); texto.pon('', false); requestAnimationFrame(cuadro);
-window.explorer = {ruta, enRuta, ponPlanetas, enMapa, HECHOS, S, C, cam, viajar, irMundo, irMapa, mision, toque, pantalla, lugar, POR, MUNDOS, helio, solDe, get actual() { return actual; }, get anim() { return anim; }, W: () => W, H: () => H, T, D};
+window.explorer = {autoIr, ruta, enRuta, ponPlanetas, enMapa, HECHOS, S, C, cam, viajar, irMundo, irMapa, mision, toque, pantalla, lugar, POR, MUNDOS, helio, solDe, get actual() { return actual; }, get anim() { return anim; }, W: () => W, H: () => H, T, D};

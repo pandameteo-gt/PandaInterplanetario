@@ -1,4 +1,4 @@
-// Los diez mundos. g: gravedad comparada con la Tierra. km: radio ecuatorial. mapa: radio en el mapa cómodo.
+// Los doce mundos: el Sol, ocho planetas, la Luna y dos planetas enanos. g: gravedad comparada con la Tierra. km: radio ecuatorial. mapa: radio en el mapa cómodo.
 // mision.tipo: «lugar» (tocar lat, lon), «noche» (tocar el lado oscuro), «anillo» (tocar entre dos radios) o «pregunta».
 export const MUNDOS = [
   {id: 'Sun', n: 'Sol', el: 'el Sol', al: 'al Sol', en: 'en el Sol', km: 695700, g: 27.9, mapa: 1.5, archivo: 'sol', color: '#ffc861',
@@ -25,6 +25,10 @@ export const MUNDOS = [
     lema: 'El planeta rojo', texto: 'Es rojizo porque su polvo tiene hierro oxidado. Un día marciano dura 24 horas y 39 minutos, casi como el nuestro. Hace miles de millones de años tuvo ríos y lagos.',
     datos: ['Año: 687 días', 'Lunas: dos, Fobos y Deimos'],
     mision: {tipo: 'lugar', lat: 18.65, lon: -133.8, tol: 11, nombre: 'Monte Olimpo', texto: 'Encuentra el monte Olimpo, el volcán más alto que conocemos en un planeta. Es una mancha redonda y clara, al norte del ecuador, en una zona naranja sin manchas oscuras.', bien: 'Mide unos 22 km de alto, más de cinco veces el volcán Tajumulco.'}},
+  {id: 'Ceres', n: 'Ceres', el: 'Ceres', al: 'a Ceres', zona: 'Está en el cinturón de asteroides', en: 'en Ceres', km: 473, g: .029, mapa: .2, archivo: 'ceres', color: '#cbbfae', anio: 1682, enano: 1,
+    lema: 'El planeta enano del cinturón de asteroides', texto: 'Entre Marte y Júpiter hay más de un millón de asteroides de más de 1 km. Ceres es el mayor objeto de ese cinturón. En las películas las rocas van pegadas, pero en realidad las separa cerca de un millón de kilómetros. Aquí las juntamos para que las veas.',
+    datos: ['Año: 4.6 años terrestres', 'Lunas: ninguna'],
+    mision: {tipo: 'lugar', lat: 19.8, lon: -120.7, tol: 11, nombre: 'Cráter Occator', texto: 'Encuentra las manchas más brillantes de Ceres. Están dentro del cráter Occator, al norte del ecuador.', bien: 'Es sal: carbonato de sodio que quedó cuando salió agua salada del interior. Lo descubrió la sonda Dawn.'}},
   {id: 'Jupiter', n: 'Júpiter', el: 'Júpiter', al: 'a Júpiter', en: 'en Júpiter', km: 71492, g: 2.53, mapa: 1.15, archivo: 'jupiter', color: '#e8c39a', anio: 4332.6, gas: 1,
     lema: 'El gigante', texto: 'Es más pesado que todos los demás planetas juntos. No tiene suelo firme: es una bola de gas que gira en menos de 10 horas. Sus franjas son nubes empujadas por vientos muy fuertes.',
     datos: ['Año: 11.9 años terrestres', 'Lunas: más de 100'],
@@ -40,6 +44,10 @@ export const MUNDOS = [
   {id: 'Neptune', n: 'Neptuno', el: 'Neptuno', al: 'a Neptuno', en: 'en Neptuno', km: 24764, g: 1.137, mapa: .66, archivo: 'neptuno', color: '#8fbdf5', anio: 60182, gas: 1,
     lema: 'El más lejano', texto: 'Sus vientos pueden superar los 2,000 km/h, los más rápidos medidos en un planeta. Desde que lo descubrieron, en 1846, solo ha completado una vuelta al Sol, en 2011.',
     datos: ['Año: 165 años terrestres', 'Lunas: 16 conocidas'],
-    mision: {tipo: 'pregunta', texto: '¿Cuánto tarda la luz del Sol en llegar hasta Neptuno?', op: ['Unos 8 minutos', 'Unos 43 minutos', 'Unas 4 horas'], ok: 2, bien: 'Está unas 30 veces más lejos del Sol que la Tierra. Los 8 minutos son para la Tierra y los 43, para Júpiter.'}}
+    mision: {tipo: 'pregunta', texto: '¿Cuánto tarda la luz del Sol en llegar hasta Neptuno?', op: ['Unos 8 minutos', 'Unos 43 minutos', 'Unas 4 horas'], ok: 2, bien: 'Está unas 30 veces más lejos del Sol que la Tierra. Los 8 minutos son para la Tierra y los 43, para Júpiter.'}},
+  {id: 'Pluto', n: 'Plutón', el: 'Plutón', al: 'a Plutón', zona: 'Está en el cinturón de Kuiper', en: 'en Plutón', km: 1188.3, g: .063, mapa: .26, archivo: 'pluton', color: '#e6c6a2', anio: 90560, enano: 1,
+    lema: 'Planeta enano: ya no se cuenta como planeta', texto: 'Desde 2006 la Unión Astronómica Internacional lo clasifica como planeta enano. Es redondo y gira alrededor del Sol, pero comparte su camino con muchos otros cuerpos helados del cinturón de Kuiper. Es más pequeño que nuestra Luna.',
+    datos: ['Año: 248 años terrestres', 'Lunas: cinco; la mayor es Caronte'],
+    mision: {tipo: 'pregunta', texto: '¿Por qué Plutón ya no se cuenta como planeta?', op: ['Porque hace mucho frío', 'Porque no ha limpiado su órbita', 'Porque no es redondo'], ok: 1, bien: 'Un planeta debe girar alrededor del Sol, ser casi redondo y haber despejado su órbita. Plutón cumple las dos primeras, pero no la tercera.'}}
 ];
 export const POR = Object.fromEntries(MUNDOS.map(m => [m.id, m]));
