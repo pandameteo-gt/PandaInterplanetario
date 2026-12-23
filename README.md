@@ -4,7 +4,7 @@ Viaja con Pandita por el sistema solar en 3D. Un proyecto de MeteoPanda, hermano
 
 - Despegue desde Guatemala y mapa del sistema solar con los planetas en su posición real para la fecha elegida
 - Diez mundos para girar y acercar: el Sol, los ocho planetas y la Luna
-- Una misión en cada mundo, tu peso en cada uno y un pasaporte con sellos y estrellas (se guarda en el dispositivo)
+- Una misión en cada mundo, datos con fuentes, tu peso en libras o kilos y un pasaporte con sellos y estrellas (se guarda en el dispositivo)
 - «Escala real», para ver lo vacío que es el espacio
 
 ## Cómo está hecho
@@ -17,6 +17,7 @@ python3 -m http.server 8000
 
 - `inicio.js`: carga con avance real
 - `datos.js`: textos, datos y misiones de cada mundo
+- `hechos.js`: datos comprobados de cada mundo, con sus fuentes
 - `escena.js`: planetas, anillos, estrellas y la nave
 - `app.js`: mapa, viajes, misiones, pasaporte y controles
 

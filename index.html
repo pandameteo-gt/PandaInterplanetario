@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0B132B">
 <link rel="icon" href="img/panda.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head><body>
 <main id="app">
  <section id="cielo" aria-label="Vista del espacio">
@@ -21,7 +21,7 @@
  <section id="abajo" aria-label="Guía y controles">
   <div id="panel" aria-live="polite"></div>
   <div class="fila" id="filaTodo"><button id="verTexto" aria-controls="panel" hidden>Texto</button>
-   <div class="fila" id="filaMundo" hidden><button id="mision" class="go">Misión</button><button id="pesoBtn">Tu peso</button><button id="luz" aria-pressed="false">Más luz</button><button id="ira">Ir al mapa</button></div>
+   <div class="fila" id="filaMundo" hidden><button id="mision" class="go">Misión</button><button id="datosBtn">Datos</button><button id="pesoBtn" aria-label="Tu peso">Peso</button><button id="luz" aria-pressed="false" aria-label="Más luz: ilumina también el lado de noche">Luz</button><button id="ira">Ir al mapa</button></div>
    <div class="fila" id="filaMapa" hidden><button id="corre" aria-pressed="false">Mover planetas</button><input type="date" id="fecha" min="1900-01-01" max="2100-12-31" aria-label="Fecha del mapa"><button id="hoy">Hoy</button><button id="escala" aria-pressed="false">Escala real</button></div></div>
   <nav id="tira" aria-label="Elige un mundo"></nav>
  </section>
@@ -47,9 +47,10 @@
  <ul><li><strong>Calculado:</strong> la dirección de cada planeta y de la Luna en la fecha elegida, las distancias, la inclinación y el giro de cada mundo, qué lado ilumina el Sol y las estrellas del fondo.</li>
  <li><strong>Ajustado para que se vea:</strong> los tamaños y las distancias del mapa. «Escala real» muestra las proporciones verdaderas.</li>
  <li><strong>Imaginado:</strong> la nave de Pandita, sus viajes y el amanecer del despegue. También son aproximados las nubes de la Tierra, los anillos de Saturno y la posición de la Gran Mancha Roja.</li></ul>
- <h3>Mapas de los mundos</h3><p><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Atribución 4.0</a>. Tomamos las copias que distribuye <a href="https://github.com/qt/qt3d">Qt 3D</a>. Cambiamos su tamaño y compresión, y ajustamos brillo, contraste e iluminación. A Venus le dimos un tono cremoso, más parecido al que se ve en luz visible.</p>
+ <h3>Mapas de los mundos</h3><p><a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, con licencia <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Atribución 4.0</a>. Tomamos las copias que distribuye <a href="https://github.com/qt/qt3d">Qt 3D</a>. Cambiamos su tamaño y compresión, y ajustamos brillo, contraste e iluminación. A Venus le dimos un tono cremoso, más parecido al que se ve en luz visible. A Neptuno lo hicimos más pálido, según el <a href="https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0">estudio de la Universidad de Oxford de 2024</a> sobre su color real.</p>
+ <h3>Datos de los mundos</h3><p>Salen de <a href="https://science.nasa.gov/solar-system/">NASA Science</a> y de las <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">fichas planetarias de la NASA</a>. Cada mundo muestra sus propias fuentes en «Datos». Se revisaron en diciembre de 2026.</p>
  <h3>Cálculos, estrellas y 3D</h3>
  <ul><li><a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> 2.1.19, de Don Cross (licencia MIT).</li><li>Estrellas: <a href="https://github.com/ofrohn/d3-celestial">D3-Celestial</a>, de Olaf Frohn (BSD de 3 cláusulas), con datos del catálogo Hipparcos de la Agencia Espacial Europea.</li><li><a href="https://threejs.org/">three.js</a> r160 (licencia MIT).</li><li>Tipografía <a href="https://fonts.google.com/specimen/Jost">Jost</a>, de Owen Earl, con licencia SIL Open Font.</li></ul>
  <p>Los avisos completos están en <a href="LICENSES.txt">LICENSES.txt</a>.</p></div></dialog>
-<script src="inicio.js?v=1"></script>
+<script src="inicio.js?v=2"></script>
 </body></html>

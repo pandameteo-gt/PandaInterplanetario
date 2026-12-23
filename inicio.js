@@ -1,8 +1,8 @@
 // Descarga todo mostrando el avance real, y al final arranca app.js.
 {
 const $ = id => document.getElementById(id), V = new URL(document.currentScript.src).search, carga = window.carga = {imagenes: {}, datos: {}};
-const P = [['three.module.min.js', 655], ['astronomy.browser.min.js', 116], ['estrellas.json', 72], ['escena.js', 14], ['datos.js', 9], ['app.js', 32], ...[['sol', 86], ['mercurio', 99], ['venus', 92], ['tierra', 138], ['nubes', 98], ['luna', 495], ['marte', 83], ['jupiter', 164], ['saturno', 31], ['urano', 3], ['neptuno', 13]].map(([n, k]) => [`mapas/${n}.jpg`, k, n])].map(([url, peso, img]) => ({url, peso, img, hecho: 0}));
-const pintar = () => { const t = P.reduce((s, p) => s + p.peso, 0), x = Math.floor(P.reduce((s, p) => s + p.peso * p.hecho, 0) / t * 100); $('avance').firstElementChild.style.width = x + '%'; $('avance').setAttribute('aria-valuenow', x); };
+const P = [['three.module.min.js', 655], ['astronomy.browser.min.js', 116], ['estrellas.json', 72], ['escena.js', 14], ['datos.js', 9], ['hechos.js', 11], ['app.js', 32], ...[['sol', 86], ['mercurio', 99], ['venus', 92], ['tierra', 138], ['nubes', 98], ['luna', 495], ['marte', 83], ['jupiter', 164], ['saturno', 31], ['urano', 3], ['neptuno', 13]].map(([n, k]) => [`mapas/${n}.jpg`, k, n])].map(([url, peso, img]) => ({url, peso, img, hecho: 0}));
+const pintar = () => { const t = P.reduce((s, p) => s + p.peso, 0), x = Math.floor(P.reduce((s, p) => s + p.peso * p.hecho, 0) / t * 100); $('avance').firstElementChild.style.clipPath = `inset(0 ${100 - x}% 0 0)`; $('avance').setAttribute('aria-valuenow', x); };
 async function trae(p) {
   const r = await fetch(p.url + (p.url.endsWith('.js') ? V : '')); if (!r.ok) throw Error(p.url + ': ' + r.status); const trozos = [], l = r.body?.getReader(); let b = 0;
   if (l) for (;;) { const {done, value} = await l.read(); if (done) break; trozos.push(value); b += value.length; p.hecho = Math.min(.97, b / 1024 / p.peso); pintar(); } else trozos.push(await r.arrayBuffer());
