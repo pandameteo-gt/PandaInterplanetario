@@ -1,6 +1,6 @@
-import {T, textura, mundo, estrellas, nave, luces, rayas, rocas, bandera, PUNTOS} from './escena.js?v=3';
-import {MUNDOS, POR} from './datos.js?v=3';
-import {HECHOS} from './hechos.js?v=3';
+import {T, textura, mundo, estrellas, nave, luces, rayas, rocas, bandera, PUNTOS, ANILLOS} from './escena.js?v=4';
+import {MUNDOS, POR} from './datos.js?v=4';
+import {HECHOS} from './hechos.js?v=4';
 const A = window.Astronomy, $ = id => document.getElementById(id), raiz = document.documentElement, LANG = 'es-GT', D = Math.PI / 180, DIA = 864e5, UA = 149597870.7;
 const calma = matchMedia('(prefers-reduced-motion: reduce)').matches, movil = matchMedia('(pointer:coarse),(max-width:600px)'), bajo = matchMedia('(max-height:460px) and (min-aspect-ratio:21/20)');
 const sujeta = (x, a, b) => Math.min(b, Math.max(a, x)), mez = (a, b, t) => a + (b - a) * t, suave = t => t * t * t * (t * (t * 6 - 15) + 10), num = (x, d = 0) => x.toLocaleString(LANG, {maximumFractionDigits: d});
@@ -59,14 +59,15 @@ function planta(id, dir) { // dir: hacia dónde va, en el sistema del mundo que 
   if (puesta) puesta.removeFromParent(); puesta = null; if (!dir || id === 'Sun') return; const b = puesta = bander[id] ||= bandera(PUNTOS[MUNDOS.findIndex(m => m.id === id) % 6]), n = dir.clone().normalize(), f = {Jupiter: .065, Saturn: .098, Uranus: .023, Neptune: .017}[id] || 0;
   b.position.copy(n).multiplyScalar(POR[id].gas ? 1.03 : 1.002); b.position.y *= 1 - f; const norte = new T.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(); b.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(norte.clone().cross(n), norte, n)); b.rotateX(.95); b.scale.setScalar(.13); actual.cuerpo.add(b); }
 function plantaSi(id) { if (!S.sellos[id]?.m) { planta(id, null); return; } const q = POR[id].mision; if (q.tipo === 'lugar') planta(id, lugar(q.lat, q.lon)); else { const c = deFrente(id), v = new T.Vector3(Math.cos(c.alt) * Math.sin(c.az - .35), Math.sin(c.alt) + .25, Math.cos(c.alt) * Math.cos(c.az - .35)); planta(id, v.applyQuaternion(actual.cuerpo.quaternion.clone().invert())); } }
-const vistas = {}; function acerca(id) { if (actual) cerca.remove(actual); actual = vistas[id] ||= mundo(id, TX[POR[id].archivo], id === 'Earth' && TX.nubes, 128); cerca.add(actual); piedras.visible = id === 'Ceres'; actual.cuerpo.quaternion.copy(giro(id, S.t)); actual.cuerpo.add(marca); marca.visible = false; }
+const vistas = {}; function acerca(id) { if (actual) cerca.remove(actual); actual = vistas[id] ||= mundo(id, TX[POR[id].archivo], id === 'Earth' && TX.nubes, 128); cerca.add(actual); piedras.visible = id === 'Ceres'; actual.cuerpo.quaternion.copy(giro(id, S.t)); actual.cuerpo.add(marca); marca.visible = false;
+  if (id === 'Neptune') { const c = deFrente(id), v = new T.Vector3(Math.sin(c.az) * Math.cos(c.alt), Math.sin(c.alt), Math.cos(c.az) * Math.cos(c.alt)).applyQuaternion(actual.cuerpo.quaternion.clone().invert()); actual.anillos.rotation.y = Math.atan2(-v.z, v.x) - 5 * D; } } // arcos ilustrativos, del lado que se ve al llegar
 const solDe = id => id === 'Sun' ? new T.Vector3(1, 0, 0) : helio(id, S.t).negate().normalize();
 let solFijo = null; // solo en la bienvenida y el despegue, para que Guatemala amanezca
 
 /* ---------- cámara ---------- */
 const C = {az: 0, alt: .5, d: 40, foco: new T.Vector3(), corr: [0, 0], libre: false}; let anim = null, W = 1, H = 1, primero = true, lado = [0, 0];
 const mover = (a, dur = 1500) => { if (a.d === undefined && anim?.a.d) a.d = anim.a.d; const de = {az: C.az, alt: C.alt, d: C.d, corr: [...C.corr], foco: C.foco.clone()}; if (a.az !== undefined) a.az = de.az + ((a.az - de.az + Math.PI * 3) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; anim = {de, a, t0: performance.now(), dur: calma ? 1 : dur}; };
-const anchoUtil = () => Math.min(W / H, 1), radioDe = id => id === 'Saturn' ? 2.3 : id === 'Sun' ? 1.5 : 1.12;
+const anchoUtil = () => Math.min(W / H, 1), radioDe = id => ANILLOS[id] ? ANILLOS[id] + (id === 'Saturn' ? 0 : .04) : id === 'Sun' ? 1.5 : 1.12;
 const distMundo = id => radioDe(id) / Math.sin(20 * D) / Math.min(1, W / H * 1.02) * 1.06, distMapa = () => Math.max(50, 56 / (W / H));
 const alLado = () => bajo.matches && suelto() && !raiz.classList.contains('sinTexto'); // teléfono acostado: texto a la izquierda, mundo a la derecha
 function ponCamara() {
@@ -74,9 +75,9 @@ function ponCamara() {
   const [x, y] = lado = alLado() ? [.46, 0] : C.corr; cam.setViewOffset(W, H, -x * W / 2, y * H / 2, W, H); cam.updateMatrixWorld(); // lado: dónde queda el mundo dentro del cuadro (-1 a 1), sin deformarlo
 }
 const mira = v => ({az: Math.atan2(v.x, v.z), alt: sujeta(Math.asin(v.y / v.length()), -1.4, 1.4)});
-const caraAnillos = (abre, hacia) => { const n = new T.Vector3(0, 1, 0).applyQuaternion(giro('Saturn', S.t)), s = solDe('Saturn'); return mira(n.multiplyScalar(Math.sign(n.dot(s)) * abre).addScaledVector(s, hacia)); }; // el lado de los anillos que recibe luz
-const deFrente = id => { if (id === 'Saturn') { const v = caraAnillos(.32, 1); v.az += .5; return v; } const s = solDe(id); return {az: Math.atan2(s.x, s.z) + .75, alt: .2}; };
-new ResizeObserver(() => { const b = $('cielo').getBoundingClientRect(); if (!b.width || !b.height) return; const ref = () => S.modo === 'mapa' ? distMapa() : distMundo(S.id), vieja = ref(); W = b.width; H = b.height; const dpr = Math.min(devicePixelRatio || 1, 2); r3.setPixelRatio(dpr); r3.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); cielos.forEach(c => { c.material.uniforms.dpr.value = dpr; });
+const caraAnillos = (abre, hacia, id = 'Saturn') => { const n = new T.Vector3(0, 1, 0).applyQuaternion(giro(id, S.t)), s = solDe(id); return mira(n.multiplyScalar(Math.sign(n.dot(s)) * abre).addScaledVector(s, hacia)); }; // el lado de los anillos que recibe luz
+const deFrente = id => { if (ANILLOS[id]) { const v = caraAnillos(.32, 1, id); v.az += .5; return v; } const s = solDe(id); return {az: Math.atan2(s.x, s.z) + .75, alt: .2}; };
+new ResizeObserver(() => { const b = $('cielo').getBoundingClientRect(); if (!b.width || !b.height) return; const ref = () => S.modo === 'mapa' ? distMapa() : distMundo(S.id), vieja = ref(); naveC.position.x *= b.width / b.height / (W / H); W = b.width; H = b.height; const dpr = Math.min(devicePixelRatio || 1, 2); r3.setPixelRatio(dpr); r3.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); cielos.forEach(c => { c.material.uniforms.dpr.value = dpr; });
   if (S.modo === 'inicio') portada(); else if (S.modo === 'mapa' || S.modo === 'mundo') { const k = ref() / vieja; C.d *= k; if (anim?.a.d) { anim.a.d *= k; anim.de.d *= k; } ponCamara(); } if (!primero) { rotulos(); r3.render(S.modo === 'mapa' || S.modo === 'viaje' ? mapa : cerca, cam); } }).observe($('cielo'));
 
 /* ---------- texto de abajo: en teléfonos se esconde solo ---------- */
@@ -106,7 +107,7 @@ function irMundo(id) { S.id = id; solFijo = null; S.mision = null; S.corre && co
 function ficha() {
   S.ver = 'texto'; const m = POR[S.id], h = helio(m.id, S.t), t = helio('Earth', S.t).distanceTo(h) * UA, luzT = t / 299792.458; if (S.mision) S.mision = null;
   const lejos = m.id === 'Earth' ? '' : m.id === 'Moon' ? `Hoy está a ${num(t)} km de la Tierra` : `Hoy está a ${UAtxt(t)} UA de la Tierra (${kmTxt(t)}); la luz tarda ${reloj(luzT)}`;
-  texto.pon(`<h1>${m.n}</h1><p class="lema">${m.lema}</p><p>${m.texto}</p><p class="mas">${[...m.datos, lejos].filter(Boolean).join('. ')}.</p>`, !!S.auto); botonMision();
+  texto.pon(`<h1>${m.n}</h1><p class="lema">${m.lema}</p><p>${m.texto}</p><p class="mas">${[...m.datos, lejos].filter(Boolean).join('. ')}.</p>${m.nota ? `<p class="mas nota">${m.nota}</p>` : ''}`, !!S.auto); botonMision();
 }
 const tiempo = s => s < 90 ? `${num(s, 1)} segundos` : s < 5400 ? `${num(s / 60)} minutos` : `${num(s / 3600, 1)} horas`;
 const reloj = s => { if (s < 60) return `${num(s, 1)} segundos`; const m = Math.round(s / 60); return s < 3600 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.floor(m / 60)} h ${m % 60} min`; }, UAtxt = km => num(km / UA, km < UA * .1 ? 4 : 2), kmTxt = km => km > 2e6 ? `${num(km / 1e6, km < 1e8 ? 1 : 0)} millones de km` : `${num(km)} km`;
@@ -115,27 +116,45 @@ const largo = d => d < 2 ? `${num(d * 24)} horas` : d < 60 ? `${num(d)} días` :
 /* ---------- viaje ---------- */
 let vuelo = null, cambio = null;
 // Ruta que rodea todos los mundos. La cámara va detrás de la nave y tampoco puede entrar en ninguno.
-const ARRIBA = new T.Vector3(0, 1, 0), cuerpos = () => MUNDOS.map(m => ({id: m.id, c: enMapa[m.id].position, r: enMapa[m.id].scale.x * (m.id === 'Saturn' ? 2.3 : 1)}));
-const fuera = (p, o, d) => { const v = p.clone().sub(o.c), h = v.length(); return h < d ? p.copy(o.c).addScaledVector(h ? v.divideScalar(h) : ARRIBA, d) : p; };
+const ARRIBA = new T.Vector3(0, 1, 0), cuerpos = () => MUNDOS.map(m => ({id: m.id, c: enMapa[m.id].position, r: enMapa[m.id].scale.x, aro: (ANILLOS[m.id] || 0) * enMapa[m.id].scale.x, n: ARRIBA.clone().applyQuaternion(enMapa[m.id].cuerpo.quaternion)}));
+// Radio que ocupa un mundo en la dirección v. Con anillos es una lenteja: ancha en el plano de los anillos y baja hacia los polos.
+const bulto = (o, v) => { if (!o.aro) return o.r; const l = v.length() || 1, c = v.dot(o.n) / l; return 1 / Math.sqrt((1 - c * c) / o.aro ** 2 + c * c / (1.3 * o.r) ** 2); };
+const _v = new T.Vector3(), _w = new T.Vector3(), aireDe = (p, o) => { _v.copy(p).sub(o.c); return _v.length() - bulto(o, _v); }, fuera = (p, o, d) => { const h = aireDe(p, o); if (h < d) { const l = _v.length(); p.addScaledVector(l ? _v.divideScalar(l) : ARRIBA, d - h); } return p; };
+const VN = 240, suaviza = (a, sigma) => { const n = Math.ceil(sigma * 3), k = Array.from({length: 2 * n + 1}, (_, i) => Math.exp(-(((i - n) / sigma) ** 2) / 2)), t = k.reduce((x, y) => x + y); return a.map((_, i) => k.reduce((x, y, j) => x + y * a[sujeta(i + j - n, 0, a.length - 1)], 0) / t); };
+const PLANO = [.15, .5], LIMITE = {cabeceo: 20 * D, balanceo: 12 * D}; // primer plano de perfil hasta PLANO[0]; en PLANO[1] la cámara ya está detrás
+// Todo el vuelo se calcula antes de salir: posición, orientación (cuaterniones) y cámara, ya suavizados. La vertical nunca cambia, así que la nave no puede voltearse.
 function ruta(de, id) {
-  const os = cuerpos(), A0 = os.find(o => o.id === de), B0 = os.find(o => o.id === id), l = A0.c.distanceTo(B0.c), dir = B0.c.clone().sub(A0.c).normalize(), hueco = l - A0.r - B0.r;
-  for (const o of os) o.libre = o.r + sujeta(Math.min(...os.filter(x => x !== o).map(x => x.c.distanceTo(o.c) - x.r - o.r)) * .45, .11, .42); const aire = o => o.libre;
-  const sale = dir.clone().multiplyScalar(.55).addScaledVector(ARRIBA, .85).normalize(), entra = dir.clone().multiplyScalar(-.75).addScaledVector(ARRIBA, .66).normalize();
-  const p0 = A0.c.clone().addScaledVector(sale, aire(A0)), p2 = B0.c.clone().addScaledVector(entra, aire(B0) + Math.min(B0.r * .7, hueco * .25)), p1 = p0.clone().add(p2).multiplyScalar(.5).addScaledVector(ARRIBA, Math.max(.1, l * .2));
+  const os = cuerpos(), A0 = os.find(o => o.id === de), B0 = os.find(o => o.id === id), l = A0.c.distanceTo(B0.c), dir = B0.c.clone().sub(A0.c).normalize();
+  for (const o of os) o.libre = sujeta(Math.min(...os.filter(x => x !== o).map(x => { _w.copy(x.c).sub(o.c); const d = _w.length(); return d - bulto(o, _w) - bulto(x, _w); })) * .45, .11, .42);
+  const hueco = Math.max(0, l - bulto(A0, dir) - bulto(B0, dir)), sale = dir.clone().multiplyScalar(.55).addScaledVector(ARRIBA, .85).normalize(), entra = dir.clone().multiplyScalar(-.75).addScaledVector(ARRIBA, .66).normalize();
+  const p0 = A0.c.clone().addScaledVector(sale, bulto(A0, sale) + A0.libre), p2 = B0.c.clone().addScaledVector(entra, bulto(B0, entra) + B0.libre + Math.min(B0.r * .7, hueco * .25)), p1 = p0.clone().add(p2).multiplyScalar(.5).addScaledVector(ARRIBA, Math.max(.1, l * .2));
   const pts = new T.QuadraticBezierCurve3(p0, p1, p2).getPoints(80);
-  for (let n = 0; n < 60; n++) { for (let i = 1; i < 80; i++) { pts[i].lerp(pts[i - 1].clone().add(pts[i + 1]).multiplyScalar(.5), n < 45 ? .5 : .2); for (const o of os) { const d = aire(o); if (pts[i].distanceTo(o.c) < d) { pts[i].y += d * .02; fuera(pts[i], o, d); } } } }
-  return {c: new T.CatmullRomCurve3(pts), l, os};
+  for (let n = 0; n < 60; n++) for (let i = 1; i < 80; i++) { pts[i].lerp(_w.copy(pts[i - 1]).add(pts[i + 1]).multiplyScalar(.5), n < 45 ? .5 : .2); for (const o of os) if (aireDe(pts[i], o) < o.libre) { pts[i].y += o.libre * .02; fuera(pts[i], o, o.libre); } }
+  const c = new T.CatmullRomCurve3(pts); c.arcLengthDivisions = 500; const U = Array.from({length: VN + 1}, (_, i) => i / VN), P = U.map(u => c.getPointAt(suave(u)));
+  for (let n = 0; n < 12; n++) for (let i = 1; i < VN; i++) { P[i].lerp(_w.copy(P[i - 1]).add(P[i + 1]).multiplyScalar(.5), .5); for (const o of os) fuera(P[i], o, o.libre * .9); }
+  const s0 = P.map(p => sujeta(Math.min(...os.map(o => aireDe(p, o))) * .5, .04, .2)), escalas = suaviza(s0, 8).map((s, i) => Math.min(s, s0[i] * 1.05));
+  let rumbo = Math.atan2(dir.x, dir.z); const Y = [], X = [];
+  U.forEach((u, i) => { const t = c.getTangentAt(sujeta(suave(u), .002, .998)), b = _w.copy(B0.c).sub(P[i]), d = b.length(); t.addScaledVector(b.divideScalar(d), .6 * suave(sujeta((d / bulto(B0, _w) - 1.6) / 3, 0, 1))).normalize(); // hacia el destino
+    if (Math.hypot(t.x, t.z) > .15) { const y = Math.atan2(t.x, t.z); rumbo += ((y - rumbo + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } const giraMax = mez(20, 80, sujeta(l / 7, 0, 1)) * D, base = Math.atan2(dir.x, dir.z); Y.push(base + giraMax * Math.tanh((rumbo - base) / giraMax)); X.push(sujeta(Math.asin(sujeta(t.y, -1, 1)) * .6, -LIMITE.cabeceo, LIMITE.cabeceo)); });
+  const yaw = suaviza(Y, 12), cab = suaviza(X, 12), rol = suaviza(yaw.map((y, i) => sujeta(-(yaw[Math.min(VN, i + 1)] - yaw[Math.max(0, i - 1)]) * 6, -LIMITE.balanceo, LIMITE.balanceo)), 8), giros = U.map((_, i) => new T.Quaternion().setFromEuler(new T.Euler(-cab[i], yaw[i], rol[i], 'YXZ')));
+  const alto = W / H < .8, cerca = alto ? 4.6 : 3.5, lejos = alto ? 7.8 : 6.2, camara = [], vista = [];
+  U.forEach((u, i) => { const s = escalas[i], g = suave(sujeta((u - PLANO[0]) / (PLANO[1] - PLANO[0]), 0, 1)), a = g * Math.PI / 2, d = s * mez(cerca, lejos, g), fx = Math.sin(yaw[i]), fz = Math.cos(yaw[i]); // la derecha de Pandita es (-fz, 0, fx)
+    camara.push(new T.Vector3(-fz * Math.cos(a) - fx * Math.sin(a), 0, fx * Math.cos(a) - fz * Math.sin(a)).multiplyScalar(d).addScaledVector(ARRIBA, s * mez(1.15, 2.7, g)));
+    const h = new T.Vector3(fx, Math.sin(cab[i]) * .5, fz), b = B0.c.clone().sub(P[i]).normalize(); vista.push(new T.Vector3(0, s * mez(.92, .6, g), 0).addScaledVector(h.addScaledVector(b, .45).normalize(), s * 8 * suave(sujeta((g - .74) / .26, 0, 1)))); }); // mira a la nave hasta que la cámara ya casi está detrás
+  for (const e of ['x', 'y', 'z']) suaviza(vista.map(p => p[e]), 10).forEach((x, i) => { vista[i][e] = x; });
+  const q = new T.Vector3(), w = new T.Vector3(), x = new T.Vector3();
+  for (let n = 0; n < 14; n++) for (let i = 0; i <= VN; i++) { const s = escalas[i]; if (n) camara[i].lerp(w.copy(camara[Math.max(0, i - 1)]).add(camara[Math.min(VN, i + 1)]).multiplyScalar(.5), .5); q.copy(P[i]).add(camara[i]);
+    for (const o of os) { if (aireDe(q, o) > 9 * s) continue; fuera(q, o, 1.7 * s); for (let k = .2; k < .95; k += .2) { x.copy(P[i]).lerp(q, k); const a = aireDe(x, o); if (a < .7 * s) q.addScaledVector(_v.normalize(), (.7 * s - a) / k); } } camara[i].copy(q).sub(P[i]); } // nada tapa a la nave
+  return {l, os, P, giros, camara, vista, escalas};
 }
+const enTabla = (a, u) => { const x = sujeta(u, 0, 1) * VN, i = Math.min(VN - 1, Math.floor(x)); return [a[i], a[i + 1], x - i]; }, punto = (a, u) => { const [x, y, k] = enTabla(a, u); return x.clone().lerp(y, k); };
 function enRuta(v, u) { // nave y cámara en el momento u (0 a 1)
-  const e = suave(u), vel = 4 * u * (1 - u), p = v.c.getPoint(e), s = sujeta(Math.min(...v.os.map(o => p.distanceTo(o.c) - o.r)) * .5, .04, .2), f = s / .2, tan = v.c.getTangent(sujeta(e, .002, .998)), lado = new T.Vector3().crossVectors(tan, ARRIBA).normalize();
-  const q = p.clone().addScaledVector(tan, -mez(1.1, 1.55, vel) * f * (W / H < .8 ? 1.3 : 1)).addScaledVector(lado, .34 * f * (1 - vel * .5)).addScaledVector(ARRIBA, .5 * f);
-  for (let n = 0; n < 6; n++) for (const o of v.os) { fuera(q, o, o.r + .5 * f);
-    const w = p.clone().sub(q), k = sujeta(o.c.clone().sub(q).dot(w) / w.lengthSq(), 0, 1), x = q.clone().addScaledVector(w, k), h = x.distanceTo(o.c), d = o.r + .12 * f; if (h < d && k < .98) q.addScaledVector(x.sub(o.c).divideScalar(h || 1), (d - h) / (1 - k)); } // nada tapa a la nave
-  return {p, tan, q, vel, f, s};
+  const p = punto(v.P, u), [g0, g1, k] = enTabla(v.giros, u), [s0, s1] = enTabla(v.escalas, u), s = mez(s0, s1, k), giro = g0.clone().slerp(g1, k);
+  return {p, giro, tan: new T.Vector3(0, 0, 1).applyQuaternion(giro), q: punto(v.camara, u).add(p), mira: punto(v.vista, u).add(p), vel: 4 * u * (1 - u), f: s / .2, s};
 }
 let yendo = false; // durante el fundido de salida no se acepta otro viaje
 async function viajar(id, auto) {
-  if (yendo || S.modo === 'viaje' || S.modo === 'despegue') return; if (!auto) autoFin(); if (S.modo === 'mundo' && id === S.id) { ficha(); return; }
+  if (yendo || S.modo === 'viaje' || S.modo === 'despegue') return; if (!auto) autoFin(); if (id === S.id) { if (S.modo === 'mundo') ficha(); else { cerrarMenus(); corre(false); yendo = true; await velo(() => { yendo = false; S.real = S.realA = 0; cambio = null; ponOrbitas(0); escalaBtn(); irMundo(id); }); } return; } // ya está ahí: sin viaje
   cerrarMenus(); const de = S.id, km = helio(de, S.t).distanceTo(helio(id, S.t)) * UA; corre(false);
   const origen = id === 'Earth' ? de : 'Earth', kt = helio('Earth', S.t).distanceTo(helio(origen === 'Earth' ? id : origen, S.t)) * UA, dias = kt / 58000 / 24, avion = kt / 900 / 24; $('viajeT').textContent = `Rumbo ${POR[id].al}`;
   const nm = MUNDOS.indexOf(POR[id]), luzS = kt / 299792.458, nota = (nm % 2 ? `En avión, a 900 km/h, tardarías cerca de ${largo(avion).replace(/^([\d,]{2,})\.\d/, "$1")}.` : `Una sonda a 58,000 km/h tardaría cerca de ${largo(dias)} en línea recta.`) + ' ' + ['1 UA es la distancia media de la Tierra al Sol: 149.6 millones de km.', `Los mensajes de radio viajan a la velocidad de la luz: saludar y recibir respuesta tomaría ${reloj(luzS * 2)}.`, id === 'Earth' ? 'Pandita vuelve a casa.' : `Desde la Tierra se ve como era hace ${reloj(luzS)}, cuando salió su luz.`][nm % 3];
@@ -149,9 +168,9 @@ async function viajar(id, auto) {
 }
 const llegar = () => { if (!vuelo || vuelo.fin) return; const id = vuelo.id; vuelo.fin = true; velo(() => { vuelo = null; estela.corre(0, 0); irMundo(id); }); };
 function pasoVuelo(ahora, dt) {
-  const v = vuelo, u = sujeta((ahora - v.t0) / v.dur, 0, 1), {p, tan, q, vel, f, s} = enRuta(v, u), t = ahora / 1000, giraCabeza = suave(sujeta(Math.min((u - .05) / .12, (.88 - u) / .12), 0, 1));
-  $('tramoI').style.left = suave(u) * 100 + '%'; naveM.position.copy(p); naveM.lookAt(p.clone().add(tan)); naveM.rotateZ(Math.sin(ahora / 700) * .08); naveM.scale.setScalar(s); naveM.anima(t, .35 + .65 * vel); naveM.pandita.rotation.y = giraCabeza * 2.75; naveM.pandita.position.y = .69 + Math.abs(Math.sin(t * 6)) * .04 * giraCabeza;
-  cam.up.set(0, 1, 0); cam.position.copy(q); cam.lookAt(p.clone().addScaledVector(tan, 1.6 * f).addScaledVector(ARRIBA, .12 * f).lerp(enMapa[v.id].position, .3 * suave(u))); estela.corre(dt, vel * .9); if (u >= 1 && !v.fin) llegar();
+  const v = vuelo, u = sujeta((ahora - v.t0) / v.dur, 0, 1), {p, giro, q, mira, vel, s} = enRuta(v, u);
+  $('tramoI').style.left = suave(u) * 100 + '%'; naveM.position.copy(p); naveM.quaternion.copy(giro); naveM.scale.setScalar(s); naveM.anima(ahora / 1000, .35 + .65 * vel); naveM.pandita.rotation.set(0, 0, 0);
+  cam.up.copy(ARRIBA); cam.position.copy(q); cam.lookAt(mira); estela.corre(dt, vel * .9); if (u >= 1 && !v.fin) llegar();
 }
 
 /* ---------- explorador automático: del Sol a Plutón ---------- */
@@ -161,7 +180,7 @@ function pintaAuto() { const a = S.auto; raiz.classList.toggle('auto', !!a); $('
 function autoIr(n) { if (yendo) return; if (n >= MUNDOS.length) { autoFin(); velo(() => { irMapa(); aviso('Recorrido completo: del Sol a Plutón'); }); return; } S.auto = {n, s: 0, fase: 0, pausa: false}; pintaAuto(); despierta(true); viajar(MUNDOS[n].id, true); }
 function autoFin() { if (!S.auto) return; S.auto = null; pintaAuto(); despierta(false); }
 const autoPausa = on => { if (S.auto) { S.auto.pausa = on; pintaAuto(); } };
-function pasoAuto(dt) { const a = S.auto; if (!a || a.pausa || S.modo !== 'mundo' || document.querySelector('dialog[open]')) return; a.s += dt; if (a.fase === 0 && a.s > TXT1) { a.fase = 1; hechos(0); } if (a.fase === 1 && a.s > TXT2) { a.fase = 2; if (movil.matches) texto.ocultar(); } if (a.s > ESTANCIA) autoIr(a.n + 1); }
+function pasoAuto(dt) { const a = S.auto; if (!a || a.pausa || S.modo !== 'mundo' || document.querySelector('dialog[open]')) return; a.s += dt; if (a.fase === 0 && a.s > TXT1) { a.fase = 1; hechos(Math.max(0, HECHOS[S.id].temas.findIndex(x => x[0] === 'Anillos'))); } if (a.fase === 1 && a.s > TXT2) { a.fase = 2; if (movil.matches) texto.ocultar(); } if (a.s > ESTANCIA) autoIr(a.n + 1); }
 $('autoBtn').onclick = () => autoIr(0); $('autoPausa').onclick = () => autoPausa(!S.auto?.pausa); $('autoSale').onclick = () => { autoFin(); texto.cuenta(); };
 $('autoSig').onclick = () => { if (S.modo === 'viaje') { if (vuelo && !vuelo.fin) llegar(); } else if (S.auto && S.modo === 'mundo') autoIr(S.auto.n + 1); };
 
@@ -296,7 +315,7 @@ function cuadro(ahora) {
   if (S.modo === 'mapa') {
     if (S.corre) { S.t += dt * DIA * 12; if (new Date(S.t).getFullYear() > 2100) corre(false); } if (cambio) { const u = sujeta((ahora - cambio.t0) / (calma ? 1 : 2600), 0, 1); S.real = mez(cambio.de, cambio.a, suave(u)); ponOrbitas(S.real); if (u >= 1) cambio = null; }
     if (S.corre || cambio || mapaT !== S.t + S.real) { ponPlanetas(); mapaT = S.t + S.real; if (document.activeElement !== $('fecha')) ponFecha(); }
-    const g = enMapa[S.id]; naveM.visible = S.real < .3; naveM.position.copy(g.position).add(new T.Vector3(0, g.scale.x + .42 + Math.sin(ahora / 800) * .03, 0)); naveM.scale.setScalar(.2 * (1 + C.d / 50)); naveM.lookAt(cam.position.clone().setY(naveM.position.y).add(new T.Vector3(6, 0, 0))); naveM.anima(calma ? 0 : ahora / 1000, .15); naveM.pandita.rotation.y = 0;
+    const g = enMapa[S.id]; naveM.visible = S.real < .3; naveM.position.copy(g.position).add(new T.Vector3(0, Math.max(g.scale.x + .42, bulto({r: g.scale.x, aro: (ANILLOS[S.id] || 0) * g.scale.x, n: _w.copy(ARRIBA).applyQuaternion(g.cuerpo.quaternion)}, ARRIBA) + .32) + Math.sin(ahora / 800) * .03, 0)); naveM.scale.setScalar(.2 * (1 + C.d / 50)); naveM.lookAt(cam.position.clone().setY(naveM.position.y).add(new T.Vector3(6, 0, 0))); naveM.anima(calma ? 0 : ahora / 1000, .15); naveM.pandita.rotation.y = 0;
   }
   rotulos();
   if (!enM && actual) { actual.luz += ((S.luz ? 1 : 0) - actual.luz) * Math.min(1, dt * 5); if (actual.u) actual.u.corre.value = calma ? 0 : ahora * 4e-7 % 1; actual.actualiza(solFijo || solDe(S.id));
@@ -305,4 +324,4 @@ function cuadro(ahora) {
   r3.render(enM ? mapa : cerca, cam); if (primero) { primero = false; requestAnimationFrame(() => dispatchEvent(new Event('explorer:listo'))); }
 }
 ponFecha(); escalaBtn(); corre(false); bienvenida(); texto.pon('', false); requestAnimationFrame(cuadro);
-window.explorer = {autoIr, ruta, enRuta, ponPlanetas, enMapa, HECHOS, S, C, cam, viajar, irMundo, irMapa, mision, toque, pantalla, lugar, POR, MUNDOS, helio, solDe, get actual() { return actual; }, get anim() { return anim; }, W: () => W, H: () => H, T, D};
+window.explorer = {autoIr, naveM, naveD, r3, ANILLOS, get vuelo() { return vuelo; }, ruta, enRuta, ponPlanetas, enMapa, HECHOS, S, C, cam, viajar, irMundo, irMapa, mision, toque, pantalla, lugar, POR, MUNDOS, helio, solDe, get actual() { return actual; }, get anim() { return anim; }, W: () => W, H: () => H, T, D};

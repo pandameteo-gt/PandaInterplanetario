@@ -39,26 +39,30 @@ export const HECHOS = {
     ['El cinturón', 'Tiene entre 1.1 y 1.9 millones de asteroides de más de 1 km. Aun así, todos juntos pesan mucho menos que nuestra Luna. Las naves lo cruzan sin peligro.'],
     ['Agua', 'Hasta una cuarta parte de Ceres, o algo más, podría ser agua, casi toda en forma de hielo bajo la superficie.'],
     ['Historia', 'Giuseppe Piazzi la descubrió en 1801. Primero la llamaron planeta, después asteroide y, desde 2006, planeta enano.']]},
-  Jupiter: {dia: '9.9 horas', t: '−110 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'jupiter/jupiter-facts/'], ['Lunas de Júpiter', 'https://en.wikipedia.org/wiki/Moons_of_Jupiter']], temas: [
+  Jupiter: {dia: '9.9 horas', t: '−110 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'jupiter/jupiter-facts/'], ['USGS', 'https://planetarynames.wr.usgs.gov/Page/Rings'], ['Lunas de Júpiter', 'https://en.wikipedia.org/wiki/Moons_of_Jupiter']], temas: [
     ['Color', 'Las franjas son nubes a distintas alturas. Las de arriba probablemente son de hielo de amoníaco. Nadie sabe con certeza por qué la Gran Mancha es roja; quizá la luz del Sol transforma sustancias en lo alto de la tormenta.'],
     ['Atmósfera', 'Es sobre todo hidrógeno y helio, como el Sol, con un poco de metano, amoníaco y agua.'],
     ['Interior', 'Muy adentro, la presión es tanta que el hidrógeno se vuelve líquido y conduce electricidad como un metal.'],
-    ['Lunas y anillos', 'En abril de 2026 tenía 115 lunas confirmadas. También tiene anillos oscuros y muy tenues, que descubrió la Voyager 1 en 1979.'],
+    ['Anillos', 'Júpiter también tiene anillos. Son muy tenues, están hechos de polvo y los descubrió la sonda Voyager 1 en 1979. Aquí se ven más brillantes de lo que son.'],
+    ['Lunas', 'En abril de 2026 tenía 115 lunas confirmadas.'],
     ['¿Sabías que?', 'Si fuera una esfera hueca, cabrían unas mil Tierras adentro.']]},
-  Saturn: {dia: '10.7 horas', t: '−140 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'saturn/facts/'], ['Lunas de Saturno', 'https://en.wikipedia.org/wiki/Moons_of_Saturn']], temas: [
+  Saturn: {dia: '10.7 horas', t: '−140 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'saturn/facts/'], ['USGS', 'https://planetarynames.wr.usgs.gov/Page/Rings'], ['Lunas de Saturno', 'https://en.wikipedia.org/wiki/Moons_of_Saturn']], temas: [
     ['Color', 'Lo amarillo y dorado son sus nubes de hielo de amoníaco. Encima flota una neblina que suaviza los colores, por eso sus franjas se notan menos que las de Júpiter.'],
     ['Atmósfera', 'Es casi toda hidrógeno y helio, con un poco de metano y amoníaco.'],
     ['Vientos', 'En el ecuador soplan a unos 1,800 km/h.'],
+    ['Anillos', 'Son los más visibles de todo el sistema solar y están compuestos principalmente por hielo. Entre los dos más brillantes está la División de Cassini.'],
     ['Lunas', 'Tenía 293 lunas conocidas en junio de 2026, más que cualquier otro planeta.'],
     ['¿Sabías que?', 'Es menos denso que el agua, el único planeta así. Y en su polo norte los vientos forman un hexágono gigante.']]},
-  Uranus: {dia: '17.2 horas', t: '−195 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'solar-system/why-uranus-and-neptune-are-different-colors/'], ['Ficha de la NASA', F + 'uranusfact.html']], temas: [
+  Uranus: {dia: '17.2 horas', t: '−195 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'uranus/facts/'], ['USGS', 'https://planetarynames.wr.usgs.gov/Page/Rings'], ['NASA: color', N + 'solar-system/why-uranus-and-neptune-are-different-colors/'], ['Ficha', F + 'uranusfact.html']], temas: [
     ['Color', 'El metano de su aire absorbe la luz roja y deja un azul verdoso. Se ve pálido porque lo cubre una capa de neblina más gruesa que la de Neptuno.'],
     ['Atmósfera', 'Es sobre todo hidrógeno y helio, con un poco de metano.'],
+    ['Anillos', 'Tiene 13 anillos conocidos, muchos de ellos estrechos y oscuros. Como el planeta gira acostado, sus anillos también están casi de pie. Aquí se ven más claros y gruesos de lo que son.'],
     ['Temperatura', 'Ahí se ha medido un mínimo de −224 °C. En algunos lugares es más frío que Neptuno, aunque Neptuno está más lejos del Sol.'],
     ['¿Sabías que?', 'Se descubrió en 1781. Hasta entonces solo se conocían seis planetas, contando la Tierra.']]},
-  Neptune: {dia: '16.1 horas', t: '−200 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'neptune/neptune-facts/'], ['Universidad de Oxford', 'https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0']], temas: [
+  Neptune: {dia: '16.1 horas', t: '−200 °C en lo alto de sus nubes', fuentes: [['NASA', N + 'neptune/neptune-facts/'], ['USGS', 'https://planetarynames.wr.usgs.gov/Page/Rings'], ['Oxford', 'https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0']], temas: [
     ['Color', 'Su metano absorbe la luz roja. En muchas fotos sale azul intenso porque las imágenes de la Voyager 2 se realzaron. Un estudio de 2024 mostró que en realidad se parece mucho a Urano, solo un poco más azul. Así lo ves aquí.'],
     ['Atmósfera', 'Es sobre todo hidrógeno y helio, con un poco de metano.'],
+    ['Anillos', 'Tiene al menos cinco anillos principales. En el de afuera, Adams, el material se agrupa en tramos llamados arcos. Aquí se ven más brillantes, y los arcos son ilustrativos: no marcan su posición de hoy.'],
     ['Interior', 'El 80 % de su masa, o más, es un fluido caliente y denso de agua, metano y amoníaco, sobre un núcleo pequeño de roca.'],
     ['¿Sabías que?', 'Lo hallaron primero con matemáticas. En 1846, Johann Galle lo vio a solo un grado de donde Urbain Le Verrier había calculado.']]},
   Pluto: {dia: '6.4 días terrestres', t: '−232 °C', fuentes: [['NASA', N + 'dwarf-planets/pluto/facts/'], ['NASA: color de Plutón', 'https://www.nasa.gov/missions/pluto-the-other-red-planet/']], temas: [

@@ -1,5 +1,5 @@
 // Piezas 3D: planetas, anillos, atmósferas, estrellas y la nave de Pandita. Los colores de los mapas se usan tal cual (sRGB).
-import * as T from './three.module.min.js?v=3';
+import * as T from './three.module.min.js?v=4';
 export {T};
 
 const ANILLO = `vec4 anillo(float r){ // color y opacidad a r radios: anillos C y B, División de Cassini y anillo A
@@ -7,7 +7,7 @@ const ANILLO = `vec4 anillo(float r){ // color y opacidad a r radios: anillos C 
  if(r<1.527){a=.10+.16*(r-1.239)/.288+.04*n;l=.45;}else if(r<1.951){a=.80+.17*smoothstep(1.55,1.75,r)-.06*n;l=.86+.14*smoothstep(1.55,1.72,r)-.07*n;}
  else if(r<2.027){a=.10;l=.4;}else{a=.62-.05*n;l=.68;if(abs(r-2.214)<.004)a=.05;}
  return vec4(vec3(.93,.85,.72)*l,a);}`;
-const VERT = 'varying vec3 vN,vW;varying vec2 vUv;varying float vR;void main(){vUv=uv;vR=length(position.xz);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}';
+const VERT = 'varying vec3 vN,vW;varying vec2 vUv;varying float vR;varying vec2 vP;void main(){vUv=uv;vP=position.xz;vR=length(vP);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}';
 const PLANETA = `varying vec3 vN,vW;varying vec2 vUv;uniform sampler2D mapa,nubes;uniform vec3 sol,media,tono,polo,centro;uniform float radio,contraste,brillo,luz,conNubes,conAnillos,corre;
 ${ANILLO}
 void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW),c=texture2D(mapa,vUv).rgb;c=(tono+(c-media)*contraste)*brillo;
@@ -20,6 +20,20 @@ const DISCO = `varying vec3 vN,vW;varying float vR;uniform vec3 sol,polo,centro;
 ${ANILLO}
 void main(){vec4 r=anillo(vR);if(r.a<.01)discard;vec3 p=(vW-centro)/radio;float b=dot(p,sol),k=1.;
  if(b<0.&&length(p-b*sol)<.965)k=.06;vec3 v=cameraPosition-vW;if(dot(sol,polo)*dot(v,polo)<0.)k*=.35;gl_FragColor=vec4(r.rgb*mix(k,1.,luz),r.a);}`;
+// Anillos de Júpiter, Urano y Neptuno. Radios en km (USGS y fichas de la NASA) entre el radio ecuatorial de cada planeta. Los que miden pocos km se dibujan con un grosor mínimo en pantalla
+// y todos con más brillo del real: así se avisa en la ficha. [desde, hasta, opacidad, color, grosor mínimo en píxeles, borde difuso]
+const DIFUSO = .03, AROS = {
+  Jupiter: {km: 71492, ext: 129200, lista: [[100000, 122800, .09, [.62, .55, .55], 0, .12], [122800, 129200, .42, [.80, .57, .41], 0, .012], [129200, 214200, .05, [.70, .50, .40], 0, .25]]}, // halo, principal y Gossamer
+  Uranus: {km: 25559, ext: 51207, lista: [[37850, 41350, .07, [.50, .52, .56], 0, DIFUSO], ...[[41837, 2, .34], [42234, 3, .36], [42571, 3, .36], [44718, 8, .56], [45661, 8, .54], [47176, 2, .36], [47627, 4, .52], [48300, 5, .54], [50024, 2, .2]].map(([k, w, a]) => [k - w / 2, k + w / 2, a, [.47, .48, .51], 1.2, 0]), [51091, 51207, .92, [.62, .63, .66], 2.4, 0], // zeta, 6, 5, 4, alfa, beta, eta, gamma, delta, lambda y épsilon
+    [66100, 69900, .07, [.72, .45, .38], 0, .04], [86000, 103000, .06, [.38, .52, .80], 0, .15]]}, // nu, rojizo, y mu, azulado
+  Neptune: {km: 24764, ext: 62957, lista: [[40900, 42900, .16, [.60, .52, .48], 0, DIFUSO], [53143, 53256, .72, [.68, .57, .51], 1.6, 0], [53200, 57200, .12, [.60, .52, .48], 0, .01], [57150, 57250, .3, [.64, .54, .49], 1.1, 0], [62907, 62957, .66, [.68, .57, .51], 1.4, 0]], // Galle, Le Verrier, Lassell, Arago y Adams
+    arcos: [[0, 9.6], [11.5, 3], [15, 1], [24, 4.1], [33, 1]]}}; // Fraternité, Égalité 2 y 1, Liberté y Courage: orden y ancho en grados; dónde caen hoy no se calcula
+export const ANILLOS = {Saturn: 2.3, ...Object.fromEntries(Object.entries(AROS).map(([k, a]) => [k, a.ext / a.km]))}; // borde de los anillos principales, en radios del planeta
+const n3 = v => v.toFixed(5), discoDe = (id, lejos) => { const {km, lista, arcos, ext} = AROS[id]; return `varying vec3 vN,vW;varying vec2 vP;uniform vec3 sol,polo,centro;uniform float radio,luz;vec4 A=vec4(0.);float px;
+void pon(float r,float a,float b,float op,vec3 c,float m,float s){float g=max(b-a,min(m*px,.03))*.5,k=(a+b)*.5,e=px*.6+s;float q=op*smoothstep(k-g-px*.6,k-g+e,r)*(1.-smoothstep(k+g-e,k+g+px*.6,r)),t=A.a+q*(1.-A.a);if(t>0.)A=vec4(mix(A.rgb,c,q/t),t);}
+void main(){float r=length(vP);px=max(fwidth(r),1e-5);${lista.filter(l => !lejos || l[0] < ext).map(([a, b, op, c, m, s]) => `pon(r,${n3(a / km)},${n3(b / km)},${n3(op)},vec3(${c.map(n3)}),${n3(m)},${n3(s)});`).join('')}
+ ${arcos ? `float g=degrees(atan(-vP.y,vP.x)),q=0.;${arcos.map(([c, w]) => `q=max(q,1.-smoothstep(${n3(w / 2)},${n3(w / 2 + .5)},abs(g-${n3(c)})));`).join('')}if(q>0.)pon(r,${n3(62907 / km)},${n3(62957 / km)},.95*q,vec3(1.,.87,.77),4.,0.);` : ''}
+ if(A.a<.004)discard;vec3 p=(vW-centro)/radio;float b=dot(p,sol),k=1.;if(b<0.&&length(p-b*sol)<.975)k=.06;gl_FragColor=vec4(A.rgb*mix(k,1.,luz),A.a);}`; };
 const AIRE = `varying vec3 vN,vW;uniform vec3 sol,color;uniform float fuerza,luz;
 void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float i=pow(clamp(-dot(n,v)/.42,0.,1.),3.);gl_FragColor=vec4(color,i*fuerza*mix(smoothstep(-.35,.45,dot(n,sol)),1.,luz));}`;
 // achatamiento, contraste del mapa, brillo, color y fuerza del aire
@@ -46,6 +60,7 @@ export function mundo(id, tex, nubes, seg = 96) {
   const u = {...comun, mapa: {value: tex}, nubes: {value: nubes || NADA}, media: {value: new T.Vector3(...tex.media)}, tono: {value: id === 'Venus' ? new T.Vector3(.93, .89, .77) : id === 'Mars' ? new T.Vector3(.69, .44, .31) : new T.Vector3(...tex.media)}, contraste: {value: contraste}, brillo: {value: brillo}, conNubes: {value: nubes ? 1 : 0}, conAnillos: {value: id === 'Saturn' ? 1 : 0}, corre: {value: 0}};
   cuerpo.add(g.bola = new T.Mesh(geo, new T.ShaderMaterial({vertexShader: VERT, fragmentShader: PLANETA, uniforms: u}))); g.u = u;
   if (id === 'Saturn') { const r = new T.RingGeometry(1.2, 2.3, 180, 1); r.rotateX(-Math.PI / 2); cuerpo.add(g.aro = new T.Mesh(r, new T.ShaderMaterial({vertexShader: VERT, fragmentShader: DISCO, uniforms: comun, side: T.DoubleSide, transparent: true, depthWrite: false}))); }
+  if (AROS[id]) { const {km, lista, ext} = AROS[id], lejos = seg < 100, r = new T.RingGeometry(lista[0][0] / km - .02, (lejos ? ext : lista.at(-1)[1]) / km + .06, 256, 1); r.rotateX(-Math.PI / 2); cuerpo.add(g.anillos = new T.Mesh(r, new T.ShaderMaterial({vertexShader: VERT, fragmentShader: discoDe(id, lejos), uniforms: comun, side: T.DoubleSide, transparent: true, depthWrite: false}))); g.anillos.renderOrder = 1; }
   if (aire) g.add(new T.Mesh(new T.SphereGeometry(1.1, 64, 32), new T.ShaderMaterial({vertexShader: VERT, fragmentShader: AIRE, uniforms: {sol: comun.sol, luz: comun.luz, color: {value: new T.Color(aire).convertLinearToSRGB()}, fuerza: {value: fuerza}}, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending})));
   g.actualiza = sol => { comun.sol.value.copy(sol); g.getWorldPosition(comun.centro.value); comun.radio.value = g.scale.x; comun.polo.value.set(0, 1, 0).applyQuaternion(cuerpo.quaternion); comun.luz.value = g.luz; };
   return g;
@@ -111,6 +126,9 @@ export function nave() {
   const huella = new T.Group(); huella.position.set(0, .285, 1.098); huella.rotation.x = -.62; huella.scale.setScalar(1.2); n.add(huella); pieza(huella, B, m.negro, [0, -.045, 0], [.085, .062, .014]); for (const [x, y, g] of [[-.12, .03, .5], [-.045, .085, .15], [.045, .085, -.15], [.12, .03, -.5]]) pieza(huella, B, m.negro, [x, y, 0], [.028, .04, .012]).rotation.z = g;
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; pieza(n, B, m.gris, [Math.sin(a) * .7, -.52, Math.cos(a) * .7], [.12, .15, .12]); }
   pieza(n, new T.CylinderGeometry(.16, .24, .16, 28), m.hueco, [0, .32, .56]); pieza(n, new T.CylinderGeometry(.03, .035, .22, 14), m.negro, [0, .43, .6]); pieza(n, B, m.oro, [0, .53, .64], .08);
+  // Boquillas de las burbujas: una atrás, entre dos luces de la banda, y otra abajo para despegar
+  const boca = (x, y, z, giro, r) => { const b = new T.Group(); b.position.set(x, y, z); b.rotation.x = giro; n.add(b); const aro = (pts, mm) => pieza(b, new T.LatheGeometry(pts.map(([a, c]) => V(a * r, c)), 40), mm); aro([[1.12, -.04], [1.1, .02], [1, .05], [.86, .062], [.74, .05], [.7, .02]], m.gris); aro([[.72, .025], [.5, -.005], [0, -.012]], m.hueco); return b; };
+  n.boquilla = boca(0, -.02, -1.19, -Math.PI / 2, .108); n.salida = boca(0, -.568, 0, Math.PI, .15);
   const p = n.pandita = pandita(); p.position.y = .69; p.scale.setScalar(1.06); n.add(p);
   const vidrio = new T.Mesh(new T.LatheGeometry(new T.SplineCurve([V(.9, .42), V(.915, .62), V(.87, .92), V(.74, 1.22), V(.5, 1.46), V(.25, 1.56), V(.001, 1.585)]).getPoints(40), 72), new T.ShaderMaterial({transparent: true, depthWrite: false, vertexShader: 'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying vec3 n,v;void main(){vec3 N=normalize(n);float d=abs(dot(N,normalize(v))),f=1.-d,b=smoothstep(.9,.96,dot(N,normalize(vec3(.62,.42,.66))))*.26+smoothstep(.95,.975,dot(N,normalize(vec3(-.72,.3,.6))))*.14;gl_FragColor=vec4(mix(vec3(.80,.80,.98),vec3(1.),b),.04+.6*pow(f,3.2)+b);}'})); vidrio.renderOrder = 3; n.add(vidrio);
@@ -121,7 +139,7 @@ export function nave() {
     antena.rotation.z = Math.sin(t * 3.1) * .1; for (let i = 0; i < L; i++) foco.setColorAt(i, cc.set(PUNTOS[i % 6]).lerp(cd, .18 * Math.max(0, Math.sin(t * 4 - i * .55)) ** 3)); foco.instanceColor.needsUpdate = true;
     for (let i = 0; i < M; i++) { const a = i * i * 1.7 + i, f = (t * (.35 + k * .5) + i * .7549) % 1; let s;
       if (fiesta) { const h = 1 - 2 * (i + .5) / M, b = i * 2.399, w = Math.sqrt(1 - h * h), d = .8 + 2.4 * Math.sqrt(fiesta); pos.set(Math.cos(b) * w * d, h * d + .3 - fiesta * fiesta, Math.sin(b) * w * d); s = .15 * (1 - fiesta); }
-      else { const ancho = .12 + f * (abajo ? .5 : .42), l = 1.05 + f * (.5 + 2.3 * k), x = Math.cos(a) * ancho, y = Math.sin(a) * ancho; abajo ? pos.set(x * 1.5, -.5 - (l - 1.05), y * 1.5) : pos.set(x * 1.4, y * .7 - .02, -l); s = (.05 + .085 * k) * Math.sin(Math.PI * Math.min(1, f * 1.05 + .02)) * (.6 + (i * 7 % 5) * .16) * Math.min(1, k * 8); }
+      else { const ancho = .03 + f * (abajo ? .55 : .5), l = f * (.5 + 2.3 * k), x = Math.cos(a) * ancho, y = Math.sin(a) * ancho; abajo ? pos.set(x * 1.5, -.57 - l, y * 1.5) : pos.set(x * 1.4, y * .7 - .02, -1.22 - l); s = (.05 + .085 * k) * Math.sin(Math.PI * Math.min(1, f * 1.05 + .02)) * (.6 + (i * 7 % 5) * .16) * Math.min(1, k * 8); }
       tam.setScalar(Math.max(1e-4, s)); bur.setMatrixAt(i, mm.compose(pos, q0, tam)); }
     bur.instanceMatrix.needsUpdate = true; };
   n.anima(0, .2); return n;
