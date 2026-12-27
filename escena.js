@@ -1,5 +1,5 @@
 // Piezas 3D: planetas, anillos, atmósferas, estrellas y la nave de Pandita. Los colores de los mapas se usan tal cual (sRGB).
-import * as T from './three.module.min.js?v=4';
+import * as T from './three.module.min.js?v=5';
 export {T};
 
 const ANILLO = `vec4 anillo(float r){ // color y opacidad a r radios: anillos C y B, División de Cassini y anillo A
